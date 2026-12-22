@@ -1,0 +1,34 @@
+{
+ "$schema": "https://playground.wordpress.net/blueprint-schema.json",
+ "landingPage": "/wp-admin/",
+ "steps": [
+  {
+   "step": "installTheme",
+   "themeData": {
+    "resource": "wordpress.org/themes",
+    "slug": "kadence"
+   },
+   "options": {
+    "activate": true
+   }
+  },
+  {
+   "step": "activatePlugin",
+   "pluginPath": "sfwd-lms/sfwd_lms.php"
+  },
+  {
+   "step": "activatePlugin",
+   "pluginPath": "course-steps-navigator/course-steps-navigator.php"
+  },
+  {
+   "step": "setSiteOptions",
+   "options": {
+    "permalink_structure": "/%postname%/"
+   }
+  },
+  {
+   "step": "runPHP",
+   "code": "<?php\nrequire_once '/wordpress/wp-load.php';\n// Creates a CSNAV test course with lessons/topics; prints IDs.\n$mk = function ( $type, $title, $content = '' ) {\n\treturn wp_insert_post( array( 'post_type' => $type, 'post_title' => $title, 'post_content' => $content, 'post_status' => 'publish' ) );\n};\n$course = $mk( 'sfwd-courses', 'CSNAV TEST course (delete me)' );\n$filled = \"<!-- wp:paragraph -->\\n<p>This step already has content.</p>\\n<!-- /wp:paragraph -->\";\n$l1 = $mk( 'sfwd-lessons', 'CSNAV Lesson 1: Welcome', $filled );\n$l2 = $mk( 'sfwd-lessons', 'CSNAV Lesson 2: Basics' );\n$l3 = $mk( 'sfwd-lessons', 'CSNAV Lesson 3: Image only', '<!-- wp:image --><figure class=\"wp-block-image\"><img src=\"https://example.invalid/x.png\" alt=\"\"/></figure><!-- /wp:image -->' );\n$t1 = $mk( 'sfwd-topic', 'CSNAV Topic 2.1: First steps', $filled );\n$t2 = $mk( 'sfwd-topic', 'CSNAV Topic 2.2: Next steps' );\nforeach ( array( $l1, $l2, $l3, $t1, $t2 ) as $id ) {\n\tupdate_post_meta( $id, 'course_id', $course );\n}\nupdate_post_meta( $t1, 'lesson_id', $l2 );\nupdate_post_meta( $t2, 'lesson_id', $l2 );\n$steps = array(\n\t'sfwd-lessons' => array(\n\t\t$l1 => array( 'sfwd-topic' => array(), 'sfwd-quiz' => array() ),\n\t\t$l2 => array( 'sfwd-topic' => array( $t1 => array( 'sfwd-quiz' => array() ), $t2 => array( 'sfwd-quiz' => array() ) ), 'sfwd-quiz' => array() ),\n\t\t$l3 => array( 'sfwd-topic' => array(), 'sfwd-quiz' => array() ),\n\t),\n\t'sfwd-quiz'    => array(),\n);\n$cs = LDLMS_Factory_Post::course_steps( $course );\n$cs->set_steps( $steps );\nupdate_post_meta( $course, 'course_sections', wp_json_encode( array( array( 'order' => 0, 'ID' => 1, 'post_title' => 'Part A: Intro', 'url' => '', 'edit_link' => '', 'tree' => array(), 'expanded' => false, 'type' => 'section-heading' ), array( 'order' => 3, 'ID' => 2, 'post_title' => 'Part B: Practice', 'url' => '', 'edit_link' => '', 'tree' => array(), 'expanded' => false, 'type' => 'section-heading' ) ) ) );\n\necho wp_json_encode( array( 'course' => $course, 'l1' => $l1, 'l2' => $l2, 'l3' => $l3, 't1' => $t1, 't2' => $t2 ) );\n\nfile_put_contents('/wordpress/csnav-ids.json', wp_json_encode( array( 'course' => $course, 'l1' => $l1, 'l2' => $l2, 'l3' => $l3, 't1' => $t1, 't2' => $t2 ) ) );\n"
+  }
+ ]
+}

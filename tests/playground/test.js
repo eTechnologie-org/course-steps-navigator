@@ -1,0 +1,110 @@
+// UI test of Course Steps Navigator on a clean WP Playground (WP 7.2, Kadence, LearnDash 5.1.4).
+const { chromium } = require('playwright');
+const BASE = process.env.BASE || 'http://127.0.0.1:9400';
+const OUT = __dirname + '/shots/';
+const ids = { course: 4, l1: 5, l2: 6, l3: 7, t1: 8, t2: 9 };
+const results = [];
+const log = (name, ok, info) => { results.push({ name, ok, info }); };
+
+(async () => {
+  require('fs').mkdirSync(OUT, { recursive: true });
+  const browser = await chromium.launch({ executablePath: 'C:/Users/kkwas/AppData/Local/ms-playwright/chromium-1259/chrome-win64/chrome.exe' });
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text().slice(0, 200)); });
+  page.on('pageerror', e => errors.push('pageerror: ' + e.message.slice(0, 200)));
+
+  const edit = async (id) => {
+    await page.goto(`${BASE}/wp-admin/post.php?post=${id}&action=edit`, { waitUntil: 'domcontentloaded', timeout: 90000 });
+    await page.waitForFunction(() => window.wp && wp.data && wp.data.select('core/editor') && wp.data.select('core/editor').getCurrentPostId(), null, { timeout: 60000 });
+    await dismissOptin();
+    if (!page.url().includes(`post=${id}&`)) { // LearnDash moved us away after the opt-in: open the step again.
+      await page.goto(`${BASE}/wp-admin/post.php?post=${id}&action=edit`, { waitUntil: 'domcontentloaded', timeout: 90000 });
+      await page.waitForFunction(() => window.wp && wp.data && wp.data.select('core/editor') && wp.data.select('core/editor').getCurrentPostId(), null, { timeout: 60000 });
+    }
+  };
+  // LearnDash (StellarWP) telemetry opt-in modal on a fresh install: skip it like a user would.
+  async function dismissOptin() {
+    const m = page.locator('#optin-modal-learndash.stellarwp-telemetry-modal--active');
+    if (await m.count()) {
+      const skip = m.locator('a, button').filter({ hasText: /skip|no thanks|close|dismiss/i }).first();
+      if (await skip.count()) { await skip.click().catch(() => {}); } else { await page.keyboard.press('Escape'); }
+      await page.waitForTimeout(800);
+      log('LearnDash telemetry opt-in dismissed', (await m.count()) === 0, 'clicked=' + (await skip.count() ? await skip.innerText().catch(()=>'?') : 'Escape') + ' url=' + page.url());
+    }
+  }
+  const panel = async () => page.evaluate(() => {
+    const sb = document.querySelector('.csnav--sidebar');
+    return {
+      open: !!sb,
+      rows: sb ? [...sb.querySelectorAll('.csnav__row, .csnav__section')].map(r => r.innerText.replace(/\s+/g, ' ').trim()) : [],
+      head: sb ? (sb.querySelector('.csnav__head') || sb).innerText.replace(/\s+/g, ' ').slice(0, 200) : '',
+    };
+  });
+
+  // Login (Playground --login auto-logs in on the first request).
+  await page.goto(`${BASE}/wp-admin/`, { waitUntil: 'domcontentloaded', timeout: 90000 });
+  log('logged in', /wp-admin/.test(page.url()) && !/wp-login/.test(page.url()), page.url());
+
+  // 1. First visit: panel opens by default.
+  await edit(ids.l2);
+  const welcome = await page.locator('.components-guide, .edit-post-welcome-guide').count();
+  log('welcome guide shown by WordPress (we no longer hide it)', true, 'count=' + welcome);
+  if (welcome) { await page.keyboard.press('Escape'); await page.waitForTimeout(500); }
+  try { await page.waitForSelector('.csnav--sidebar', { timeout: 30000 }); } catch (e) {}
+  let p = await panel();
+  log('panel open by default on first visit', p.open, p.head);
+  log('outline rows', p.rows.length === 7, JSON.stringify(p.rows));
+  const native = await page.locator('#learndash_course_navigation_admin_meta').count();
+  log('native LearnDash navigation box hidden', native === 0, 'count=' + native);
+  await page.screenshot({ path: OUT + '1-editor-with-panel.png' });
+  await page.locator('.csnav--sidebar').screenshot({ path: OUT + '2-panel.png' });
+
+  // 2. Next empty from Lesson 2 -> Topic 2.2 (next empty after current).
+  await page.getByRole('button', { name: /Next empty/ }).click();
+  await page.waitForURL(new RegExp(`post=${ids.t2}&`), { timeout: 30000 }).catch(() => {});
+  log('Next empty goes to Topic 2.2', page.url().includes(`post=${ids.t2}&`), page.url());
+
+  // 3. Edit Topic 2.2, then Save and next -> saved, opens Lesson 3.
+  await page.waitForFunction(() => wp.data.select('core/editor').getCurrentPostId(), null, { timeout: 60000 });
+  await page.waitForSelector('.csnav--sidebar', { timeout: 30000 }).catch(() => {});
+  await page.evaluate(() => wp.data.dispatch('core/block-editor').insertBlocks(wp.blocks.createBlock('core/paragraph', { content: 'Written in the UI test.' })));
+  await page.getByRole('button', { name: /Save and next/ }).click();
+  await page.waitForURL(new RegExp(`post=${ids.l3}&`), { timeout: 60000 }).catch(() => {});
+  log('Save and next opens Lesson 3', page.url().includes(`post=${ids.l3}&`), page.url());
+  await page.waitForSelector('.csnav--sidebar', { timeout: 30000 }).catch(() => {});
+  p = await panel();
+  log('Topic 2.2 now done, counter 3 / 5', p.head.includes('3 / 5') && p.rows.some(r => /Topic 2\.2.*done/.test(r)), p.head + ' || ' + p.rows.join(' ; '));
+
+  // 4. Last step: Save and next (no changes) -> course builder.
+  await page.getByRole('button', { name: /Save and next/ }).click();
+  await page.waitForURL(new RegExp(`post=${ids.course}&`), { timeout: 30000 }).catch(() => {});
+  log('Save and next on last step opens the course', page.url().includes(`post=${ids.course}&`), page.url());
+
+  // 5. Close the panel -> stays closed after reload; reopen with the toolbar icon.
+  await edit(ids.l1);
+  await page.waitForSelector('.csnav--sidebar', { timeout: 30000 }).catch(() => {});
+  const toggle = page.locator('.editor-header__settings button[aria-label="Course navigation"], .interface-pinned-items button[aria-label="Course navigation"]').first();
+  log('toolbar icon present', await toggle.count() > 0, '');
+  await page.locator('.interface-pinned-items button[aria-label="Course navigation"], .editor-header__settings button[aria-label="Course navigation"]').first().screenshot({ path: OUT + '3-toolbar-icon.png' }).catch(e => log('icon screenshot', false, e.message.slice(0, 100)));
+  await toggle.click();
+  await page.waitForTimeout(800);
+  const ls = await page.evaluate(() => localStorage.getItem('csnavOpen'));
+  await edit(ids.l1);
+  await page.waitForTimeout(6000);
+  p = await panel();
+  log('closed panel stays closed after reload', !p.open && ls === '0', 'ls=' + ls);
+  await toggle.click();
+  await page.waitForSelector('.csnav--sidebar', { timeout: 10000 }).catch(() => {});
+  p = await panel();
+  log('toolbar icon reopens panel', p.open, '');
+
+  // 6. Saved content really in the database.
+  const saved = await page.evaluate(async (id) => { const r = await wp.apiFetch({ path: `/wp/v2/sfwd-topic/${id}?context=edit` }).catch(e => ({ err: e.message })); return r.content ? r.content.raw : JSON.stringify(r); }, ids.t2);
+  log('Topic 2.2 content saved in DB', /Written in the UI test/.test(saved), saved.slice(0, 120));
+
+  log('no JS errors', errors.length === 0, errors.join(' | '));
+  console.log(JSON.stringify(results, null, 1));
+  await browser.close();
+})().catch(e => { console.log(JSON.stringify(results, null, 1)); console.error('FATAL', e.message); process.exit(1); });

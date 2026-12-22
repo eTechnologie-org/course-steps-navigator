@@ -4,3 +4,4 @@
 README.md export-ignore
 docs/ export-ignore
 .wordpress-org/ export-ignore
+tests/ export-ignore
