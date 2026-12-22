@@ -133,22 +133,28 @@ class CSNAV_Editor_Nav {
 		$filled = 0;
 		$total  = 0;
 
-		// Section headings (optional): map of lesson index => heading title.
-		$sections_by_index = $this->get_section_headings( $course_id );
+		// Section headings (optional), in the order the course builder stored them.
+		$sections = $this->get_section_headings( $course_id );
 
 		$lesson_ids = $this->get_ordered_lessons( $course_id );
 
-		$lesson_index = 0;
-		foreach ( $lesson_ids as $lesson_id ) {
-			$lesson_id = (int) $lesson_id;
+		// Merge headings into the lesson list the same way the LearnDash course builder
+		// does: each heading's "order" is its position in the combined list of lessons
+		// and the headings inserted before it.
+		$outline = array_map( 'intval', $lesson_ids );
+		foreach ( $sections as $section ) {
+			array_splice( $outline, $section['order'], 0, array( $section ) );
+		}
 
-			if ( isset( $sections_by_index[ $lesson_index ] ) && '' !== $sections_by_index[ $lesson_index ] ) {
+		foreach ( $outline as $item ) {
+			if ( is_array( $item ) ) {
 				$steps[] = array(
 					'type'  => 'section',
-					'title' => $sections_by_index[ $lesson_index ],
+					'title' => $item['title'],
 				);
+				continue;
 			}
-			$lesson_index++;
+			$lesson_id = $item;
 
 			$lesson_entry = $this->step_entry( $lesson_id, 'lesson', 0, $current_id );
 			$steps[]      = $lesson_entry;
@@ -298,11 +304,12 @@ class CSNAV_Editor_Nav {
 	}
 
 	/**
-	 * Section headings from the course builder (if the course uses them). Maps the
-	 * insertion position (index of the lesson the heading appears before) to its title.
+	 * Section headings from the course builder (if the course uses them), in stored
+	 * order. "order" is the heading's position in the combined list of lessons and
+	 * headings, as used by the LearnDash course builder.
 	 *
 	 * @param int $course_id Course ID.
-	 * @return array<int,string>
+	 * @return array<int,array{order:int,title:string}>
 	 */
 	private function get_section_headings( $course_id ) {
 		$raw = get_post_meta( $course_id, 'course_sections', true );
@@ -315,7 +322,7 @@ class CSNAV_Editor_Nav {
 			return array();
 		}
 
-		$map = array();
+		$list = array();
 		foreach ( $sections as $section ) {
 			if ( ! is_array( $section ) || ! isset( $section['order'] ) ) {
 				continue;
@@ -326,9 +333,15 @@ class CSNAV_Editor_Nav {
 			} elseif ( isset( $section['title'] ) ) {
 				$title = (string) $section['title'];
 			}
-			$map[ (int) $section['order'] ] = $this->decode_title( $title );
+			if ( '' === $title ) {
+				continue;
+			}
+			$list[] = array(
+				'order' => max( 0, (int) $section['order'] ),
+				'title' => $this->decode_title( $title ),
+			);
 		}
 
-		return $map;
+		return $list;
 	}
 }
