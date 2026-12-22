@@ -130,6 +130,7 @@
 
 .csnav__row.is-topic {
 	margin-left: 14px;
+	width: calc(100% - 14px);
 }
 
 .csnav__row.is-topic .csnav__name {
