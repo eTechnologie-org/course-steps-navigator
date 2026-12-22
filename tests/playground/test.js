@@ -12,7 +12,8 @@ const log = (name, ok, info) => { results.push({ name, ok, info }); };
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await ctx.newPage();
   const errors = [];
-  page.on('console', m => { if (m.type() === 'error') errors.push(m.text().slice(0, 200)); });
+  // Ignored: Chrome blocks the unload handler in TinyMCE (loaded by LearnDash on its screens), not our code.
+  page.on('console', m => { if (m.type() === 'error' && !(/unload is not allowed/.test(m.text()) && /tinymce/.test((m.location() || {}).url || ''))) errors.push(m.text().slice(0, 200)); });
   page.on('pageerror', e => errors.push('pageerror: ' + e.message.slice(0, 200)));
 
   const edit = async (id) => {
@@ -56,6 +57,8 @@ const log = (name, ok, info) => { results.push({ name, ok, info }); };
   let p = await panel();
   log('panel open by default on first visit', p.open, p.head);
   log('outline rows', p.rows.length === 7, JSON.stringify(p.rows));
+  log('image-only Lesson 3 shows has content', p.rows.some(r => /Lesson 3.*has content/.test(r)), JSON.stringify(p.rows.filter(r => /Lesson 3/.test(r))));
+  log('counter 3 / 5 on first visit (Lesson 1, Topic 2.1, image-only Lesson 3)', p.head.includes('3 / 5'), p.head);
   const native = await page.locator('#learndash_course_navigation_admin_meta').count();
   log('native LearnDash navigation box hidden', native === 0, 'count=' + native);
   await page.screenshot({ path: OUT + '1-editor-with-panel.png' });
@@ -75,7 +78,8 @@ const log = (name, ok, info) => { results.push({ name, ok, info }); };
   log('Save and next opens Lesson 3', page.url().includes(`post=${ids.l3}&`), page.url());
   await page.waitForSelector('.csnav--sidebar', { timeout: 30000 }).catch(() => {});
   p = await panel();
-  log('Topic 2.2 now done, counter 3 / 5', p.head.includes('3 / 5') && p.rows.some(r => /Topic 2\.2.*done/.test(r)), p.head + ' || ' + p.rows.join(' ; '));
+  log('Topic 2.2 now has content, counter 4 / 5', p.head.includes('4 / 5') && p.rows.some(r => /Topic 2\.2.*has content/.test(r)), p.head + ' || ' + p.rows.join(' ; '));
+  log('no step labelled done', !p.rows.some(r => /\bdone\b/.test(r)), '');
 
   // 4. Last step: Save and next (no changes) -> course builder.
   await page.getByRole('button', { name: /Save and next/ }).click();
