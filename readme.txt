@@ -4,7 +4,7 @@ Tags: learndash, lms, course, block editor, navigation
 Requires at least: 6.3
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,7 +18,7 @@ When you edit a lesson or a topic that belongs to a course, a **Course navigatio
 
 * a progress bar: how many lessons and topics already have content,
 * the full course outline in builder order, including section headings,
-* a status for every step: *done*, *empty* or *editing*,
+* a status for every step: *editing*, *has content* or *empty*,
 * **Save and next**: saves the current step and opens the next one (on the last step it opens the course builder),
 * **Next empty**: jumps to the next step that still has no content, starting again from the top of the course when needed,
 * a link back to the course builder.
@@ -32,6 +32,7 @@ It is made for filling in a course skeleton: for example an outline you created 
 * Adds its own icon to the editor toolbar and an entry in the editor's options menu.
 * Opens automatically the first time. If you close it, it stays closed until you open it again.
 * Hides LearnDash's own course navigation box on lesson and topic screens, because the panel shows the same links plus status and progress. You can keep the native box with a filter (see FAQ).
+* Tested with WordPress 7.2, LearnDash 5.1.4 and PHP 7.4 and 8.3.
 
 = Privacy =
 
@@ -62,9 +63,27 @@ The panel appears only when all of these are true:
 
 Quizzes and the course page itself are not covered.
 
-= When is a step "empty"? =
+= What counts as content? =
 
-When it has no text. The plugin strips block markup, shortcodes and HTML tags; if fewer than two characters of text are left, the step counts as empty. A step that contains only an image, for example, is shown as empty.
+A step *has content* when it contains at least two characters of text, or media or an interactive element:
+
+* an image, video, audio, file, gallery, cover, media & text or embed block that points at a file or URL,
+* an HTML image, video, audio, iframe or embed tag with a source (for example an iframe in a Custom HTML block),
+* a shortcode or a third-party block whose name mentions H5P, SCORM, Tin Canny, xAPI, video, audio, embed, a playlist, a gallery, a PDF or Canva, for example `[h5p id="1"]`.
+
+A step is *empty* when none of that is there. Empty placeholders do not count: an image block with no image chosen, empty paragraphs, or layout blocks with nothing inside. LearnDash's own blocks (such as the course content list) do not count either.
+
+"Has content" only means the step is not empty. It does not say whether the lesson is finished.
+
+= Can I change what counts as content? =
+
+Yes, with two filters. Add your own keywords for shortcodes and blocks that should count as content:
+
+`add_filter( 'csnav_media_keywords', function ( $keywords ) { $keywords[] = 'my-quiz-widget'; return $keywords; } );`
+
+Or decide yourself whether a step is empty (`$empty` is the plugin's verdict, `$post_id` the lesson or topic ID):
+
+`add_filter( 'csnav_is_step_empty', function ( $empty, $post_id, $content ) { return $empty && ! has_post_thumbnail( $post_id ); }, 10, 3 );`
 
 = Does "Save and next" publish the step? =
 
@@ -92,5 +111,15 @@ The plugin is translation-ready. A Polish translation is included.
 
 == Changelog ==
 
+= 1.1.0 =
+* Steps that hold media or interactive content now count as filled: images, video, audio, files, galleries, embeds, iframes, H5P, SCORM and Tin Canny, xAPI and similar shortcodes and blocks. Empty placeholders (for example an image block with no image) still count as empty.
+* The status of a filled step is now "has content" instead of "done", so it does not suggest the lesson is finished.
+* New filters: `csnav_media_keywords` (keywords for shortcodes and blocks that count as content) and `csnav_is_step_empty` (final say on whether a step is empty).
+
 = 1.0.0 =
 * First public release.
+
+== Upgrade Notice ==
+
+= 1.1.0 =
+Lessons with only an image, video, embed, H5P or SCORM content are no longer shown as empty. Filled steps are labelled "has content".

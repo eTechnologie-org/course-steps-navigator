@@ -1,6 +1,6 @@
 # Course Steps Navigator for LearnDash
 
-A WordPress plugin that adds a **Course navigation** panel to the block editor for LearnDash lessons and topics: the full course outline with progress, the status of every step (done, empty, editing), **Save and next** and **Next empty**.
+A WordPress plugin that adds a **Course navigation** panel to the block editor for LearnDash lessons and topics: the full course outline with progress, the status of every step (editing, has content, empty), **Save and next** and **Next empty**.
 
 Made for filling in a course skeleton one step at a time, without going back to the course builder.
 
@@ -12,6 +12,25 @@ Made for filling in a course skeleton one step at a time, without going back to 
 - WordPress 6.3+, PHP 7.4+
 - LearnDash LMS (active)
 - Block editor
+
+Tested with WordPress 7.2, LearnDash 5.1.4 and PHP 7.4 and 8.3.
+
+## Filters
+
+- `csnav_hide_native_metabox` (bool): return `false` to keep LearnDash's native course navigation box.
+- `csnav_media_keywords` (string[]): keywords that make a shortcode or a non-core block count as content (H5P, SCORM, video...).
+- `csnav_is_step_empty` (bool, `$post_id`, `$content`): final say on whether a step is empty.
+
+```php
+add_filter( 'csnav_media_keywords', function ( $keywords ) {
+	$keywords[] = 'my-quiz-widget';
+	return $keywords;
+} );
+
+add_filter( 'csnav_is_step_empty', function ( $empty, $post_id, $content ) {
+	return $empty && ! has_post_thumbnail( $post_id );
+}, 10, 3 );
+```
 
 ## Development
 

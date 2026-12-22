@@ -10,6 +10,8 @@ You need:
 - LearnDash LMS, installed and active,
 - the block editor. The panel does not appear in the Classic Editor.
 
+Tested with WordPress 7.2, LearnDash 5.1.4 and PHP 7.4 and 8.3.
+
 ## Install
 
 1. In WordPress go to **Plugins > Add New** and search for "Course Steps Navigator", or upload the ZIP with **Upload Plugin**.
@@ -44,8 +46,8 @@ Each step has a status:
 | Status | Meaning |
 | --- | --- |
 | editing | the step you have open now |
-| done | the step has content |
-| empty | the step has no text yet |
+| has content | the step has text, media or an interactive element |
+| empty | the step has no content yet |
 
 Click any step to open it. Clicking a step does not save the one you are editing: if you have unsaved changes, the editor warns you before leaving the page.
 
@@ -67,9 +69,34 @@ Good to know:
 
 ## When is a step "empty"?
 
-A step is empty when it has no text. The plugin ignores block markup, shortcodes and HTML. If fewer than two characters of text are left, the step counts as empty.
+A step **has content** when it contains at least two characters of text, or media or an interactive element:
 
-This means a step with only an image or only a shortcode is shown as **empty**. Add a sentence of text and it becomes **done**.
+- an image, video, audio, file, gallery, cover, media & text or embed block that points at a file or URL,
+- an HTML image, video, audio, iframe or embed tag with a source, for example an iframe in a Custom HTML block,
+- a shortcode or a third-party block whose name mentions H5P, SCORM, Tin Canny, xAPI, video, audio, embed, a playlist, a gallery, a PDF or Canva, for example `[h5p id="1"]`.
+
+A step is **empty** when none of that is there. Empty placeholders do not count: an image block with no image chosen, empty paragraphs, or layout blocks with nothing inside. LearnDash's own blocks, such as the course content list, do not count either.
+
+**Has content** only means the step is not empty. It does not tell you whether the lesson is finished.
+
+### Change what counts as content
+
+Developers can adjust the check with two filters. Add keywords for shortcodes and blocks that should count as content:
+
+```php
+add_filter( 'csnav_media_keywords', function ( $keywords ) {
+	$keywords[] = 'my-quiz-widget';
+	return $keywords;
+} );
+```
+
+Or decide yourself whether a step is empty. `$empty` is the plugin's verdict, `$post_id` the lesson or topic ID:
+
+```php
+add_filter( 'csnav_is_step_empty', function ( $empty, $post_id, $content ) {
+	return $empty && ! has_post_thumbnail( $post_id );
+}, 10, 3 );
+```
 
 ## LearnDash's own navigation box
 
@@ -92,7 +119,7 @@ add_filter( 'csnav_hide_native_metabox', '__return_false' );
 
 **The panel is closed every time.** You closed it earlier and the plugin remembers that. Click the checklist icon in the top toolbar.
 
-**A step with content shows as empty.** It probably contains only images, video files or shortcodes. See "When is a step empty?" above.
+**A step with content shows as empty.** It probably contains a block or shortcode the plugin does not recognise as content, for example from a less common plugin. Add a sentence of text, or add the block or shortcode name with the `csnav_media_keywords` filter. See "When is a step empty?" above.
 
 **The order is different from what I expect.** The panel uses the order from the course builder. Change the order there and reload the lesson.
 
