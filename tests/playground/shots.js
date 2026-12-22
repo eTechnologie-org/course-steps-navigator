@@ -1,7 +1,7 @@
 const { chromium } = require('playwright');
 const BASE = process.env.BASE; const OUT = __dirname + '/shots/';
 (async () => {
-  const b = await chromium.launch({ executablePath: 'C:/Users/kkwas/AppData/Local/ms-playwright/chromium-1259/chrome-win64/chrome.exe' });
+  const b = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
   const page = await (await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
   await page.goto(BASE + '/wp-admin/', { timeout: 90000 });
   await page.goto(BASE + '/wp-admin/post.php?post=5&action=edit', { waitUntil: 'domcontentloaded', timeout: 90000 });

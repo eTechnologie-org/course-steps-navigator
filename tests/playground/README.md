@@ -9,7 +9,7 @@ Clean stack: WordPress 7.2, Kadence theme (from WordPress.org), official LearnDa
          --mount-dir ./plugins/sfwd-lms /wordpress/wp-content/plugins/sfwd-lms \
          --mount-dir ./plugins/course-steps-navigator /wordpress/wp-content/plugins/course-steps-navigator
 
-3. `npm i playwright`, then `BASE=http://127.0.0.1:9400 node test.js` (set `executablePath` to a local Chromium if needed).
+3. `npm i playwright`, then `BASE=http://127.0.0.1:9400 node test.js` (run `npx playwright install chromium` first, or point `CHROME_PATH` at a local Chrome/Chromium).
 4. `node shots.js` retakes the WordPress.org screenshots (`.wordpress-org/`).
 
 The blueprint creates a test course (IDs 4-9 on a fresh site). On a fresh install LearnDash shows a telemetry opt-in and then redirects to the post list; `test.js` handles that.

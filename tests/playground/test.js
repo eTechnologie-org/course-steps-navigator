@@ -8,7 +8,7 @@ const log = (name, ok, info) => { results.push({ name, ok, info }); };
 
 (async () => {
   require('fs').mkdirSync(OUT, { recursive: true });
-  const browser = await chromium.launch({ executablePath: 'C:/Users/kkwas/AppData/Local/ms-playwright/chromium-1259/chrome-win64/chrome.exe' });
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await ctx.newPage();
   const errors = [];
