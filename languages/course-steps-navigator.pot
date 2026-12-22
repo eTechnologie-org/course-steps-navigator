@@ -2,9 +2,9 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Course Steps Navigator for LearnDash 1.0.0\n"
+"Project-Id-Version: Course Steps Navigator for LearnDash 1.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/course-steps-navigator\n"
-"POT-Creation-Date: 2026-12-22 12:00+0000\n"
+"POT-Creation-Date: 2026-12-22 18:00+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -37,46 +37,46 @@ msgstr ""
 msgid "Course Steps Navigator requires LearnDash to be installed and active."
 msgstr ""
 
-#: includes/class-csnav-editor-nav.php:177
+#: includes/class-csnav-editor-nav.php:183
 msgid "Course navigation"
 msgstr ""
 
-#: includes/class-csnav-editor-nav.php:178
+#: includes/class-csnav-editor-nav.php:184
 msgid "Save and next"
 msgstr ""
 
-#: includes/class-csnav-editor-nav.php:179
+#: includes/class-csnav-editor-nav.php:185
 msgid "Next empty"
 msgstr ""
 
-#: includes/class-csnav-editor-nav.php:180
+#: includes/class-csnav-editor-nav.php:186
 msgid "Filled"
 msgstr ""
 
-#: includes/class-csnav-editor-nav.php:181
+#: includes/class-csnav-editor-nav.php:187
 msgid "to fill"
 msgstr ""
 
-#: includes/class-csnav-editor-nav.php:182
-msgid "done"
+#: includes/class-csnav-editor-nav.php:188
+msgid "has content"
 msgstr ""
 
-#: includes/class-csnav-editor-nav.php:183
+#: includes/class-csnav-editor-nav.php:189
 msgid "empty"
 msgstr ""
 
-#: includes/class-csnav-editor-nav.php:184
+#: includes/class-csnav-editor-nav.php:190
 msgid "editing"
 msgstr ""
 
-#: includes/class-csnav-editor-nav.php:185
+#: includes/class-csnav-editor-nav.php:191
 msgid "All steps filled"
 msgstr ""
 
-#: includes/class-csnav-editor-nav.php:186
+#: includes/class-csnav-editor-nav.php:192
 msgid "Saving…"
 msgstr ""
 
-#: includes/class-csnav-editor-nav.php:187
+#: includes/class-csnav-editor-nav.php:193
 msgid "Open course builder"
 msgstr ""
