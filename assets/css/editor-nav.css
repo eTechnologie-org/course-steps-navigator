@@ -1,0 +1,204 @@
+/* Course Steps Navigator - "Course navigation" panel in the block editor (sidebar + document section). */
+
+/* Slide-out panel variant (PluginSidebar) - sticky head (title + progress + actions)
+   with a scrollable tree below, so "Save and next" does not scroll away under the header. */
+.csnav--sidebar {
+	padding: 16px;
+}
+
+.csnav--sidebar .csnav__head {
+	position: sticky;
+	top: 0;
+	z-index: 2;
+	background: #fff;
+	margin: -16px -16px 8px;
+	padding: 16px 16px 10px;
+	box-shadow: 0 1px 0 #e0e0e0;
+}
+
+.csnav--sidebar .csnav__tree {
+	max-height: none;
+}
+
+.csnav__course {
+	font-size: 13px;
+	font-weight: 600;
+	line-height: 1.35;
+	margin-bottom: 12px;
+}
+
+.csnav__prog {
+	margin-bottom: 12px;
+}
+
+.csnav__progrow {
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+	font-size: 12px;
+	color: #50575e;
+	margin-bottom: 6px;
+}
+
+.csnav__num {
+	font-variant-numeric: tabular-nums;
+	font-weight: 600;
+	color: #1e1e1e;
+}
+
+.csnav__bar {
+	height: 8px;
+	border-radius: 99px;
+	background: #e0e0e0;
+	overflow: hidden;
+}
+
+.csnav__bar > i {
+	display: block;
+	height: 100%;
+	border-radius: 99px;
+	background: #007a1f;
+	transition: width 0.2s ease;
+}
+
+.csnav__todo {
+	font-size: 11px;
+	font-weight: 600;
+	color: #9a6400;
+	margin-top: 6px;
+}
+
+.csnav__alldone {
+	font-size: 11.5px;
+	font-weight: 600;
+	color: #007a1f;
+	text-align: center;
+	padding: 7px 8px;
+	margin-top: 6px;
+	background: #e4f3e7;
+	border-radius: 6px;
+}
+
+.csnav .csnav__btn.components-button {
+	width: 100%;
+	justify-content: center;
+	margin-bottom: 8px;
+}
+
+.csnav__tree {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	max-height: 340px;
+	overflow-y: auto;
+	margin: 10px -6px 6px;
+	padding: 2px 6px;
+}
+
+.csnav__section {
+	font-size: 10px;
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+	color: #8a8d92;
+	padding: 10px 6px 4px;
+}
+
+.csnav__row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	width: 100%;
+	text-align: left;
+	background: transparent;
+	border: 1px solid transparent;
+	border-radius: 6px;
+	padding: 7px 8px;
+	font-size: 12.5px;
+	line-height: 1.25;
+	color: #1e1e1e;
+	cursor: pointer;
+}
+
+.csnav__row:hover {
+	background: #f0f0f1;
+}
+
+.csnav__row[disabled] {
+	cursor: default;
+}
+
+.csnav__row.is-topic {
+	margin-left: 14px;
+}
+
+.csnav__row.is-topic .csnav__name {
+	color: #50575e;
+}
+
+.csnav__name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.csnav__dot {
+	width: 14px;
+	height: 14px;
+	border-radius: 50%;
+	flex: none;
+	box-sizing: border-box;
+}
+
+.csnav__row--done .csnav__dot {
+	background: #007a1f;
+}
+
+.csnav__row--todo .csnav__dot {
+	border: 2px solid #9a6400;
+}
+
+.csnav__row--current {
+	background: #e9edfc;
+	border-color: #c3cdf8;
+}
+
+.csnav__row--current .csnav__dot {
+	background: #3858e9;
+	box-shadow: 0 0 0 3px #e9edfc;
+}
+
+.csnav__row--current .csnav__name {
+	font-weight: 700;
+}
+
+.csnav__tag {
+	flex: none;
+	font-size: 10px;
+	font-weight: 700;
+	padding: 1px 6px;
+	border-radius: 99px;
+}
+
+.csnav__tag--done {
+	background: #e4f3e7;
+	color: #007a1f;
+}
+
+.csnav__tag--todo {
+	background: #fbf1de;
+	color: #9a6400;
+}
+
+.csnav__tag--current {
+	background: #3858e9;
+	color: #fff;
+}
+
+.csnav__builder {
+	display: inline-block;
+	margin-top: 4px;
+	font-size: 12px;
+}

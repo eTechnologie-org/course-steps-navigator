@@ -1,0 +1,3 @@
+# Exclude from git archive (release zip)
+.gitignore export-ignore
+.gitattributes export-ignore

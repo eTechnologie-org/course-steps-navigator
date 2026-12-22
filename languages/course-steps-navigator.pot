@@ -1,0 +1,82 @@
+# Copyright (C) 2026 eTechnologie
+# This file is distributed under the GPLv2 or later.
+msgid ""
+msgstr ""
+"Project-Id-Version: Course Steps Navigator for LearnDash 1.0.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/course-steps-navigator\n"
+"POT-Creation-Date: 2026-12-22 12:00+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Domain: course-steps-navigator\n"
+
+#. Plugin Name of the plugin
+#: course-steps-navigator.php
+msgid "Course Steps Navigator for LearnDash"
+msgstr ""
+
+#. Description of the plugin
+#: course-steps-navigator.php
+msgid "Adds a course navigation panel to the LearnDash lesson and topic editor, with progress, the status of every step and \"Save and next\" buttons."
+msgstr ""
+
+#. Author of the plugin
+#: course-steps-navigator.php
+msgid "eTechnologie"
+msgstr ""
+
+#. Author URI of the plugin
+#: course-steps-navigator.php
+msgid "https://etechnologie.pl/en/"
+msgstr ""
+
+#: course-steps-navigator.php:57
+msgid "Course Steps Navigator requires LearnDash to be installed and active."
+msgstr ""
+
+#: includes/class-csnav-editor-nav.php:177
+msgid "Course navigation"
+msgstr ""
+
+#: includes/class-csnav-editor-nav.php:178
+msgid "Save and next"
+msgstr ""
+
+#: includes/class-csnav-editor-nav.php:179
+msgid "Next empty"
+msgstr ""
+
+#: includes/class-csnav-editor-nav.php:180
+msgid "Filled"
+msgstr ""
+
+#: includes/class-csnav-editor-nav.php:181
+msgid "to fill"
+msgstr ""
+
+#: includes/class-csnav-editor-nav.php:182
+msgid "done"
+msgstr ""
+
+#: includes/class-csnav-editor-nav.php:183
+msgid "empty"
+msgstr ""
+
+#: includes/class-csnav-editor-nav.php:184
+msgid "editing"
+msgstr ""
+
+#: includes/class-csnav-editor-nav.php:185
+msgid "All steps filled"
+msgstr ""
+
+#: includes/class-csnav-editor-nav.php:186
+msgid "Saving…"
+msgstr ""
+
+#: includes/class-csnav-editor-nav.php:187
+msgid "Open course builder"
+msgstr ""
