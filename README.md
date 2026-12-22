@@ -49,3 +49,11 @@ Release packages are built with `git archive`, so only committed files are shipp
 GPLv2 or later. Made by [eTechnologie](https://etechnologie.pl/en/).
 
 Course Steps Navigator is an independent add-on. It is not affiliated with or endorsed by LearnDash.
+
+## Need help with your LearnDash platform?
+
+Course Steps Navigator is made by [eTechnologie](https://etechnologie.pl/en/learndash-care/). We don't just build LearnDash plugins. We keep LearnDash platforms running.
+
+Our team specializes in LearnDash maintenance, security, performance optimization and custom development. Running a LearnDash platform for your business? Let our experts take a look.
+
+**[Get a free LearnDash assessment](https://etechnologie.pl/en/learndash-care/#assessment)** · [Explore our care plans](https://etechnologie.pl/en/learndash-care/#plans) · No admin access required. No obligation.
