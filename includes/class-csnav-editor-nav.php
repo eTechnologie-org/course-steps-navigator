@@ -101,16 +101,18 @@ class CSNAV_Editor_Nav {
 		wp_enqueue_script(
 			'csnav-editor-nav',
 			CSNAV_URL . 'assets/js/editor-nav.js',
-			array( 'wp-plugins', 'wp-editor', 'wp-edit-post', 'wp-element', 'wp-components', 'wp-data', 'wp-i18n', 'wp-dom-ready' ),
+			array( 'wp-plugins', 'wp-editor', 'wp-edit-post', 'wp-element', 'wp-components', 'wp-data', 'wp-dom-ready' ),
 			CSNAV_VERSION,
 			true
 		);
 
 		// wp_add_inline_script (not wp_localize_script) keeps int/bool types in the data,
 		// so ID comparisons and the "empty" flag work without casting on the JS side.
+		// JSON_HEX_TAG / JSON_HEX_AMP: a title must not be able to open a tag or an HTML
+		// comment inside the inline script.
 		wp_add_inline_script(
 			'csnav-editor-nav',
-			'window.csnavData = ' . wp_json_encode( $data ) . ';',
+			'window.csnavData = ' . wp_json_encode( $data, JSON_HEX_TAG | JSON_HEX_AMP ) . ';',
 			'before'
 		);
 	}
@@ -180,6 +182,17 @@ class CSNAV_Editor_Nav {
 
 		$lesson_ids = $this->get_ordered_lessons( $course_id );
 
+		// Collect every step first and load the posts in one query instead of one per step.
+		$topic_ids = array();
+		$all_ids   = $lesson_ids;
+		foreach ( $lesson_ids as $lesson_id ) {
+			$topic_ids[ $lesson_id ] = $this->get_ordered_topics( $lesson_id, $course_id );
+			$all_ids                 = array_merge( $all_ids, $topic_ids[ $lesson_id ] );
+		}
+		if ( ! empty( $all_ids ) && function_exists( '_prime_post_caches' ) ) {
+			_prime_post_caches( $all_ids, false, false );
+		}
+
 		// Merge headings into the lesson list the same way the LearnDash course builder
 		// does: each heading's "order" is its position in the combined list of lessons
 		// and the headings inserted before it.
@@ -203,7 +216,7 @@ class CSNAV_Editor_Nav {
 			$total++;
 			$filled += $lesson_entry['empty'] ? 0 : 1;
 
-			foreach ( $this->get_ordered_topics( $lesson_id, $course_id ) as $topic_id ) {
+			foreach ( ( isset( $topic_ids[ $lesson_id ] ) ? $topic_ids[ $lesson_id ] : array() ) as $topic_id ) {
 				$topic_entry = $this->step_entry( (int) $topic_id, 'topic', 1, $current_id );
 				$steps[]     = $topic_entry;
 				$total++;
@@ -226,7 +239,8 @@ class CSNAV_Editor_Nav {
 				'saveNext'    => __( 'Save and next', 'course-steps-navigator' ),
 				'nextEmpty'   => __( 'Next empty', 'course-steps-navigator' ),
 				'filledOf'    => __( 'Filled', 'course-steps-navigator' ),
-				'toFill'      => __( 'to fill', 'course-steps-navigator' ),
+				/* translators: %d: number of steps that are still empty. */
+				'toFill'      => sprintf( __( '%d to fill', 'course-steps-navigator' ), max( 0, $total - $filled ) ),
 				'done'        => __( 'has content', 'course-steps-navigator' ),
 				'empty'       => __( 'empty', 'course-steps-navigator' ),
 				'current'     => __( 'editing', 'course-steps-navigator' ),
@@ -303,6 +317,7 @@ class CSNAV_Editor_Nav {
 	 * Whether the content holds media or an interactive element: an HTML media tag
 	 * with a source, a core media block with a file or URL, or a block / shortcode
 	 * whose name matches a known media or e-learning keyword (H5P, SCORM, video...).
+	 * A synced pattern counts as content too.
 	 *
 	 * @param string $content Post content.
 	 * @return bool
@@ -322,7 +337,7 @@ class CSNAV_Editor_Nav {
 		 */
 		$keywords = (array) apply_filters(
 			'csnav_media_keywords',
-			array( 'h5p', 'scorm', 'tincanny', 'tin-canny', 'vc_snc', 'xapi', 'grassblade', 'video', 'audio', 'embed', 'vimeo', 'youtube', 'presto', 'playlist', 'gallery', 'pdf', 'canva', 'iframe' )
+			array( 'h5p', 'scorm', 'tincanny', 'tin-canny', 'vc_snc', 'xapi', 'grassblade', 'video', 'audio', 'embed', 'vimeo', 'youtube', 'presto', 'playlist', 'gallery', 'pdf', 'canva', 'iframe', 'form' )
 		);
 		$keywords = array_filter( array_map( 'strval', $keywords ) );
 		if ( empty( $keywords ) ) {
@@ -359,6 +374,9 @@ class CSNAV_Editor_Nav {
 			$attrs = isset( $block['attrs'] ) && is_array( $block['attrs'] ) ? $block['attrs'] : array();
 
 			if ( '' !== $name ) {
+				if ( 'core/block' === $name && ! empty( $attrs['ref'] ) ) {
+					return true; // Synced pattern (reusable block): its content lives in another post.
+				}
 				if ( 0 === strpos( $name, 'core/' ) ) {
 					// Core media blocks count only when they point at a file or URL.
 					foreach ( array( 'id', 'url', 'src', 'href', 'mediaId', 'mediaUrl', 'ids' ) as $key ) {

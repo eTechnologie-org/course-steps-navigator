@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Course Steps Navigator for LearnDash
  * Description:       Adds a course navigation panel to the LearnDash lesson and topic editor, with progress, the status of every step and "Save and next" buttons.
- * Version:           1.1.1
+ * Version:           1.1.2
  * Requires at least: 6.3
  * Requires PHP:      7.4
  * Author:            eTechnologie
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
 
-define( 'CSNAV_VERSION', '1.1.1' );
+define( 'CSNAV_VERSION', '1.1.2' );
 define( 'CSNAV_FILE', __FILE__ );
 define( 'CSNAV_PATH', plugin_dir_path( __FILE__ ) );
 define( 'CSNAV_URL', plugin_dir_url( __FILE__ ) );

@@ -4,7 +4,7 @@ Tags: learndash, lms, course, block editor, navigation
 Requires at least: 6.3
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.1
+Stable tag: 1.1.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -30,7 +30,7 @@ It is made for filling in a course skeleton: for example an outline you created 
 * Works in the block editor (Gutenberg) for LearnDash lessons and topics that are assigned to a course.
 * Reads the course structure through the LearnDash API. It does not touch the course builder screen and does not use iframes.
 * Adds its own icon to the editor toolbar and an entry in the editor's options menu.
-* Opens automatically the first time. If you close it, it stays closed until you open it again.
+* Opens automatically the first time. If you close it, it stays closed until you open it again. On narrow screens it does not open by itself, because it would cover the editor.
 * Hides LearnDash's own course navigation box on lesson and topic screens, because the panel shows the same links plus status and progress. You can keep the native box with a filter (see FAQ).
 * Tested with WordPress 7.2, LearnDash 5.1.4 and PHP 7.4 and 8.3.
 
@@ -69,7 +69,8 @@ A step *has content* when it contains at least two characters of text, or media 
 
 * an image, video, audio, file, gallery, cover, media & text or embed block that points at a file or URL,
 * an HTML image, video, audio, iframe or embed tag with a source (for example an iframe in a Custom HTML block),
-* a shortcode or a third-party block whose name mentions H5P, SCORM, Tin Canny, xAPI, video, audio, embed, a playlist, a gallery, a PDF or Canva, for example `[h5p id="1"]`.
+* a shortcode or a third-party block whose name mentions H5P, SCORM, Tin Canny, xAPI, video, audio, embed, a playlist, a gallery, a PDF, Canva or a form, for example `[h5p id="1"]`,
+* a synced pattern.
 
 A step is *empty* when none of that is there. Empty placeholders do not count: an image block with no image chosen, empty paragraphs, or layout blocks with nothing inside. LearnDash's own blocks (such as the course content list) do not count either.
 
@@ -111,6 +112,14 @@ The plugin is translation-ready. A Polish translation is included.
 
 == Changelog ==
 
+= 1.1.2 =
+* A step that holds only a synced pattern or a form (block or shortcode) now counts as "has content".
+* The panel no longer opens by itself on narrow screens, where it would cover the editor.
+* Faster loading of the panel in large courses: all steps are read in one database query.
+* Uses the current editor sidebar scope on WordPress 6.6 and newer, which removes a deprecation warning in the browser console.
+* The "to fill" counter is now one translatable string with a number placeholder.
+* Hardening: step and course titles are encoded more strictly before they are passed to the editor script.
+
 = 1.1.1 =
 * Save and next now also saves changes made only in the LearnDash settings of a step, and waits until those settings are saved before opening the next step.
 * If saving fails, Save and next stays on the step instead of moving on, and the button no longer gets stuck on "Saving…".
@@ -127,6 +136,9 @@ The plugin is translation-ready. A Polish translation is included.
 * First public release.
 
 == Upgrade Notice ==
+
+= 1.1.2 =
+Small fixes: synced patterns and forms count as content, no automatic opening on narrow screens, faster loading in large courses.
 
 = 1.1.1 =
 Fixes Save and next skipping changes made only in the LearnDash settings of a step. Recommended for everyone.

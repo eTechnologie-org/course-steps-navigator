@@ -40,6 +40,10 @@ $cases = array(
 	'single character "a"'                  => array( $p( 'a' ), 'empty' ),
 	'learndash/ld-course-content alone'     => array( '<!-- wp:learndash/ld-course-content /-->', 'empty' ),
 	'kadence row layout, no inner content'  => array( "<!-- wp:kadence/rowlayout {\"uniqueID\":\"_a1b2c3\",\"colLayout\":\"equal\"} -->\n<!-- wp:kadence/column {\"uniqueID\":\"_d4e5f6\"} -->\n<div class=\"wp-block-kadence-column kadence-column_d4e5f6\"><div class=\"kt-inside-inner-col\"></div></div>\n<!-- /wp:kadence/column -->\n<!-- /wp:kadence/rowlayout -->", 'empty' ),
+	'synced pattern (core/block with ref)'  => array( '<!-- wp:block {"ref":123} /-->', 'has content' ),
+	'core/block without ref'                => array( '<!-- wp:block /-->', 'empty' ),
+	'gravityforms/form block'               => array( '<!-- wp:gravityforms/form {"formId":"1"} /-->', 'has content' ),
+	'[contact-form-7] shortcode'            => array( '[contact-form-7 id="1" title="Contact"]', 'has content' ),
 	'image inside kadence column (nested)'  => array( "<!-- wp:kadence/rowlayout {\"uniqueID\":\"_a1\"} -->\n<!-- wp:kadence/column {\"uniqueID\":\"_b2\"} -->\n<div class=\"wp-block-kadence-column\"><div class=\"kt-inside-inner-col\"><!-- wp:image {\"id\":12} -->\n<figure class=\"wp-block-image\"><img src=\"https://example.com/p.jpg\" alt=\"\"/></figure>\n<!-- /wp:image --></div></div>\n<!-- /wp:kadence/column -->\n<!-- /wp:kadence/rowlayout -->", 'has content' ),
 );
 
