@@ -113,8 +113,8 @@ const log = (name, ok, info) => { results.push({ name, ok, info }); };
 
   // 7. Failed save: stay on the step, button usable again.
   const jsErrorsBefore = errors.length;
-  const isSave = r => r.method() !== 'GET' && /sfwd-lessons/.test(decodeURIComponent(r.url()));
-  await page.route(isSave, r => r.fulfill({ status: 500, contentType: 'application/json', body: '{"code":"csnav_test","message":"Simulated failure"}' }));
+  const isSave = u => /sfwd-lessons/.test(decodeURIComponent(u.toString()));
+  await page.route(isSave, r => (r.request().method() === 'GET' ? r.continue() : r.fulfill({ status: 500, contentType: 'application/json', body: '{"code":"csnav_test","message":"Simulated failure"}' })));
   await page.evaluate(() => wp.data.dispatch('core/block-editor').insertBlocks(wp.blocks.createBlock('core/paragraph', { content: 'Failed save test.' })));
   const btn = page.getByRole('button', { name: /Save and next|Saving/ });
   await btn.click();
