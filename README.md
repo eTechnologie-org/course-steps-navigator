@@ -1,6 +1,6 @@
 # Course Steps Navigator for LearnDash
 
-A WordPress plugin that adds a **Course navigation** panel to the block editor for LearnDash lessons and topics: the full course outline with progress, the status of every step (editing, has content, empty), **Save and next** and **Next empty**.
+A WordPress plugin that adds a **Course navigation** panel to the block editor for LearnDash lessons and topics: the full course outline with progress and quizzes, the status of every lesson and topic (editing, has content, empty), **Save and next** and **Next empty**.
 
 Made for filling in a course skeleton one step at a time, without going back to the course builder.
 
@@ -9,11 +9,11 @@ Made for filling in a course skeleton one step at a time, without going back to 
 
 ## Requirements
 
-- WordPress 6.3+, PHP 7.4+
+- WordPress 6.7+, PHP 7.4+
 - LearnDash LMS (active)
 - Block editor
 
-Tested with WordPress 7.2, LearnDash 5.1.4 and PHP 7.4 and 8.3.
+Tested with WordPress 6.7 and 7.2, LearnDash 5.1.4 and PHP 8.4.
 
 ## Filters
 

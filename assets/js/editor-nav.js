@@ -1,425 +1,446 @@
 /**
- * Course Steps Navigator - steps navigator in the lesson/topic editor.
+ * Course Steps Navigator: course outline panel in the lesson and topic editor.
  *
- * Renders "Course navigation" in a dedicated slide-out panel with its own icon in
- * the top toolbar (PluginSidebar) + an entry in the "Options" menu.
- * Content: progress bar, list of all steps with an empty/filled status,
- * "Save and next" (saves and moves to the next step) and "Next empty" buttons.
+ * Adds a PluginSidebar with the progress of the course, the list of its steps and
+ * two actions: "Save and next" and "Next empty".
  *
- * Data is injected by PHP as window.csnavData (wp_add_inline_script).
- * No JSX - plain wp.element.createElement, so no build step is required.
+ * PHP passes the outline as window.csnavData. The status of the edited step comes
+ * from the "csnav_empty" REST field, so it stays correct after every save.
+ * Plain wp.element.createElement, no JSX, so no build step is required.
  */
-( function ( wp ) {
+( function ( wp, data ) {
 	'use strict';
 
-	if ( ! wp || ! wp.plugins || ! wp.element || ! wp.data || ! window.csnavData ) {
+	if ( ! data || ! wp.editor || ! wp.editor.PluginSidebar ) {
 		return;
 	}
 
-	var data = window.csnavData;
-	var i18n = data.i18n || {};
+	const { createElement: el, Fragment, useEffect, useRef, useState } = wp.element;
+	const { Button, VisuallyHidden } = wp.components;
+	const { dispatch, select, subscribe, useSelect } = wp.data;
+	const { PluginSidebar, PluginSidebarMoreMenuItem } = wp.editor;
+	const { __, _n, sprintf } = wp.i18n;
 
-	var el = wp.element.createElement;
-	var Fragment = wp.element.Fragment;
-	var useState = wp.element.useState;
-	var useRef = wp.element.useRef;
-	var useEffect = wp.element.useEffect;
-	var registerPlugin = wp.plugins.registerPlugin;
-	var Button = wp.components.Button;
+	const SIDEBAR = 'csnav/csnav-sidebar';
+	const STORAGE_KEY = 'csnavOpen';
+	const NOTICE_ID = 'csnav-settings-not-saved';
+	const META_BOX_FORMS = 'form[class*="metabox-location-"]';
 
-	// SlotFills moved from wp.editPost to wp.editor in WP 6.6+ - support both sources.
-	function pick( name ) {
-		return ( wp.editor && wp.editor[ name ] ) || ( wp.editPost && wp.editPost[ name ] ) || null;
-	}
-	var PluginSidebar = pick( 'PluginSidebar' );
-	var PluginSidebarMoreMenuItem = pick( 'PluginSidebarMoreMenuItem' );
-
-	if ( ! PluginSidebar ) {
-		return;
-	}
-
-	// Icon (checklist) for the pinned button and the menu.
-	var icon = el(
+	const icon = el(
 		'svg',
-		{ width: 24, height: 24, viewBox: '0 0 24 24', xmlns: 'http://www.w3.org/2000/svg', 'aria-hidden': 'true' },
+		{ width: 24, height: 24, viewBox: '0 0 24 24', xmlns: 'http://www.w3.org/2000/svg', 'aria-hidden': true, focusable: false },
 		el( 'path', {
 			fill: 'currentColor',
 			d: 'M4 5h2v2H4V5zm4 .25h12v1.5H8v-1.5zM4 11h2v2H4v-2zm4 .25h12v1.5H8v-1.5zM4 17h2v2H4v-2zm4 .25h12v1.5H8v-1.5z',
 		} )
 	);
 
-	/** Index of the current step in the flat list (skips section headings). */
-	function currentIndex() {
-		var current = Number( data.currentId );
-		for ( var i = 0; i < data.steps.length; i++ ) {
-			if ( data.steps[ i ].id != null && Number( data.steps[ i ].id ) === current ) {
-				return i;
-			}
+	/* ---------------------------------------------------------------- *
+	 * LearnDash settings (meta boxes).
+	 * The editor neither marks them as unsaved nor reports a failed save,
+	 * so both are tracked here.
+	 * ---------------------------------------------------------------- */
+
+	/** Settings as last saved, or null until the user touches them. */
+	let savedSettings = null;
+
+	/** Whether the last meta box request failed, and the number of that request. */
+	let settingsFailed = false;
+	let lastRequest = 0;
+
+	/** Whether the last savePost() call saved the post. */
+	let isPostSaved = false;
+
+	/**
+	 * Serializes all meta box forms.
+	 *
+	 * @return {string} Current values of the settings.
+	 */
+	function readSettings() {
+		if ( window.tinyMCE ) {
+			window.tinyMCE.triggerSave();
 		}
-		return -1;
+		return Array.from( document.querySelectorAll( META_BOX_FORMS ), ( form ) =>
+			new URLSearchParams( new FormData( form ) ).toString()
+		).join( '&' );
 	}
 
 	/**
-	 * URL of the next step after index `fromIdx`.
-	 * onlyEmpty=true -> empty steps only (wrapping around to the start of the list).
+	 * Remembers the settings right before the user touches them for the first time.
+	 *
+	 * @param {Element} target Element that is about to be used.
 	 */
-	function nextStepUrl( fromIdx, onlyEmpty ) {
-		var i;
-		for ( i = fromIdx + 1; i < data.steps.length; i++ ) {
-			var s = data.steps[ i ];
-			if ( s.type === 'section' || ! s.editUrl ) {
-				continue;
-			}
-			if ( onlyEmpty && ! s.empty ) {
-				continue;
-			}
-			return s.editUrl;
-		}
-		if ( onlyEmpty ) {
-			for ( i = 0; i < fromIdx; i++ ) {
-				var t = data.steps[ i ];
-				if ( t.type === 'section' || ! t.editUrl ) {
-					continue;
-				}
-				if ( t.empty ) {
-					return t.editUrl;
-				}
-			}
-		}
-		return '';
-	}
-
-	function go( url ) {
-		if ( url ) {
-			window.location.href = url;
+	function rememberSettings( target ) {
+		if ( savedSettings === null && target.closest && target.closest( META_BOX_FORMS ) ) {
+			savedSettings = readSettings();
 		}
 	}
 
-	/** Whether the screen has meta boxes (the LearnDash step settings are meta boxes). */
-	function hasMetaBoxes() {
-		var ep = wp.data.select( 'core/edit-post' );
-		return !! ( ep && ep.hasMetaBoxes && ep.hasMetaBoxes() );
-	}
+	document.addEventListener( 'pointerdown', ( event ) => rememberSettings( event.target ), true );
+	document.addEventListener( 'focusin', ( event ) => rememberSettings( event.target ), true );
+	// A visual editor is an iframe: a click into it only takes the focus away from this window.
+	window.addEventListener( 'blur', () => setTimeout( () => rememberSettings( document.activeElement ), 0 ) );
 
-	function isSavingMetaBoxes() {
-		var ep = wp.data.select( 'core/edit-post' );
-		return !! ( ep && ep.isSavingMetaBoxes && ep.isSavingMetaBoxes() );
-	}
+	window.addEventListener( 'beforeunload', ( event ) => {
+		if ( savedSettings !== null && savedSettings !== readSettings() ) {
+			event.preventDefault();
+			event.returnValue = '';
+		}
+	} );
 
-	/** Calls `done` once the meta boxes are no longer being saved. */
-	function afterMetaBoxes( done ) {
-		// The editor starts the meta box request right after the post request;
-		// one tick lets that request start before it is checked.
-		setTimeout( function () {
-			if ( ! isSavingMetaBoxes() ) {
-				done();
-				return;
-			}
-			var unsubscribe = wp.data.subscribe( function () {
-				if ( ! isSavingMetaBoxes() ) {
-					unsubscribe();
-					done();
+	wp.apiFetch.use( ( options, next ) => {
+		if ( ! options.url || options.url !== window._wpMetaBoxUrl ) {
+			return next( options );
+		}
+
+		// Compare with what is being sent now: the user may type on while it is being saved.
+		const sent = readSettings();
+		const id = ++lastRequest;
+		settingsFailed = false;
+
+		const request = next( options );
+		request.then(
+			() => {
+				if ( savedSettings !== null ) {
+					savedSettings = sent;
 				}
-			} );
-		}, 0 );
-	}
+			},
+			() => {
+				if ( id === lastRequest ) {
+					settingsFailed = true;
+				}
+			}
+		);
+		return request;
+	} );
+
+	// Runs only after a successful save. didPostSaveRequestSucceed() is not enough:
+	// it stays true when another plugin stops the save in the "editor.preSavePost" filter.
+	wp.hooks.addAction(
+		'editor.savePost',
+		'csnav/post-saved',
+		( post, options ) => {
+			if ( ! options || ! options.isAutosave ) {
+				isPostSaved = true;
+			}
+		},
+		999
+	);
 
 	/**
-	 * Saves the current post and navigates to `url` once saving has finished,
-	 * including the meta boxes. Without a `url` (last step, no access to the course
-	 * builder) it only saves. If the save fails, it stays on the page.
+	 * Resolves once no meta box request is running.
+	 *
+	 * @return {Promise<void>} Promise without a value.
 	 */
-	function saveAndGo( url, setBusy ) {
-		var sel = wp.data.select( 'core/editor' );
-		var dispatch = wp.data.dispatch( 'core/editor' );
-
-		var dirty = sel.isEditedPostDirty && sel.isEditedPostDirty();
-		// Changes in meta boxes (LearnDash settings) do not mark the post as dirty,
-		// so with meta boxes on the screen the step is always saved.
-		var needsSave = dirty || hasMetaBoxes();
-		// A step with no title and no content cannot be saved by the editor at all.
-		var saveable = ! sel.isEditedPostSaveable || sel.isEditedPostSaveable();
-
-		if ( ! needsSave || ! saveable ) {
-			go( url );
-			return;
-		}
-
-		setBusy( true );
-
-		Promise.resolve( dispatch.savePost() ).then(
-			function () {
-				if ( sel.didPostSaveRequestSucceed && ! sel.didPostSaveRequestSucceed() ) {
-					setBusy( false ); // The editor shows its own error notice.
+	function settingsSaved() {
+		return new Promise( ( resolve ) => {
+			// The meta box request starts right after the post request: give it one tick.
+			setTimeout( () => {
+				if ( ! select( 'core/edit-post' ).isSavingMetaBoxes() ) {
+					resolve();
 					return;
 				}
-				afterMetaBoxes( function () {
-					if ( url ) {
-						go( url );
-					} else {
-						setBusy( false );
+				const unsubscribe = subscribe( () => {
+					if ( ! select( 'core/edit-post' ).isSavingMetaBoxes() ) {
+						unsubscribe();
+						resolve();
 					}
 				} );
-			},
-			function () {
-				setBusy( false );
-			}
-		);
+			}, 0 );
+		} );
 	}
 
-	function StatusTag( status ) {
-		var text = status === 'current' ? i18n.current : ( status === 'done' ? i18n.done : i18n.empty );
-		return el( 'span', { className: 'csnav__tag csnav__tag--' + status }, text );
-	}
+	/**
+	 * Saves the step together with its LearnDash settings.
+	 *
+	 * @return {Promise<boolean>} False when anything was not saved.
+	 */
+	async function saveStep() {
+		const editor = select( 'core/editor' );
 
-	function Row( step, key ) {
-		if ( step.type === 'section' ) {
-			return el( 'div', { key: key, className: 'csnav__section' }, step.title );
+		// Meta box changes do not make the post dirty, so with meta boxes always save.
+		const needsSave = editor.isEditedPostDirty() || select( 'core/edit-post' ).hasMetaBoxes();
+		if ( ! needsSave || ! editor.isEditedPostSaveable() ) {
+			return true;
 		}
 
-		var isCurrent = step.status === 'current';
-		var className = 'csnav__row csnav__row--' + step.status + ( step.depth ? ' is-topic' : '' );
+		isPostSaved = false;
+		settingsFailed = false;
+		dispatch( 'core/notices' ).removeNotice( NOTICE_ID );
+		await dispatch( 'core/editor' ).savePost();
+		if ( ! isPostSaved || ! editor.didPostSaveRequestSucceed() ) {
+			return false; // The editor shows its own error notice.
+		}
+
+		await settingsSaved();
+		if ( settingsFailed ) {
+			dispatch( 'core/notices' ).createErrorNotice(
+				__( 'The step was saved, but its LearnDash settings were not. Try again before you open the next step.', 'course-steps-navigator' ),
+				{ id: NOTICE_ID }
+			);
+			return false;
+		}
+		return true;
+	}
+
+	/* ---------------------------------------------------------------- *
+	 * Outline.
+	 * ---------------------------------------------------------------- */
+
+	/**
+	 * Whether an outline item is a lesson or a topic. Section headings have no page of
+	 * their own and quizzes have no content to fill, so neither counts in the progress.
+	 *
+	 * @param {Object} item Outline item.
+	 * @return {boolean} True for a lesson or a topic.
+	 */
+	const isStep = ( item ) => item.type === 'lesson' || item.type === 'topic';
+
+	/**
+	 * Finds the step to open after the current one.
+	 *
+	 * @param {Object[]} steps     Lessons and topics only.
+	 * @param {boolean}  onlyEmpty Look for empty steps only, from the top again when needed.
+	 * @return {string} URL, or an empty string.
+	 */
+	function nextStepUrl( steps, onlyEmpty ) {
+		const index = steps.findIndex( ( step ) => step.id === data.currentId );
+		const after = steps.slice( index + 1 );
+		const queue = onlyEmpty ? after.concat( steps.slice( 0, index ) ).filter( ( step ) => step.empty ) : after;
+		const next = queue.find( ( step ) => step.editUrl );
+		return next ? next.editUrl : '';
+	}
+
+	/**
+	 * Turns the flat outline into sections > lessons > topics and quizzes.
+	 *
+	 * @param {Object[]} outline Flat outline.
+	 * @return {Object[]} Sections; the first one may have no title.
+	 */
+	function groupOutline( outline ) {
+		const sections = [ { title: '', items: [] } ];
+		outline.forEach( ( item ) => {
+			if ( item.type === 'section' ) {
+				sections.push( { title: item.title, items: [] } );
+				return;
+			}
+			const { items } = sections[ sections.length - 1 ];
+			if ( ( item.type === 'topic' || item.type === 'quiz' ) && items.length ) {
+				items[ items.length - 1 ].children.push( item );
+			} else {
+				items.push( { item, children: [] } );
+			}
+		} );
+		return sections.filter( ( section ) => section.title || section.items.length );
+	}
+
+	function Row( { item } ) {
+		const isCurrent = item.id === data.currentId;
+		const isLink = ! isCurrent && !! item.editUrl;
+		let state = 'is-filled';
+		let label = __( 'has content', 'course-steps-navigator' );
+		if ( ! isStep( item ) ) {
+			state = 'is-quiz';
+			label = __( 'quiz', 'course-steps-navigator' );
+		} else if ( item.empty ) {
+			state = 'is-empty';
+			label = __( 'empty', 'course-steps-navigator' );
+		}
 
 		return el(
-			'button',
+			isLink ? 'a' : 'span',
 			{
-				key: key,
-				type: 'button',
-				className: className,
-				disabled: isCurrent,
-				'aria-current': isCurrent ? 'true' : undefined,
-				onClick: function () {
-					if ( ! isCurrent ) {
-						go( step.editUrl );
-					}
-				},
+				className: 'csnav__row ' + state + ( isCurrent ? ' is-current' : '' ) + ( isLink ? '' : ' is-static' ),
+				href: isLink ? item.editUrl : undefined,
+				'aria-current': isCurrent ? 'page' : undefined,
 			},
-			el( 'span', { className: 'csnav__dot', 'aria-hidden': 'true' } ),
-			el( 'span', { className: 'csnav__name' }, step.title ),
-			StatusTag( step.status )
+			el( 'span', { className: 'csnav__dot', 'aria-hidden': true } ),
+			el( 'span', { className: 'csnav__name' }, item.title || __( '(no title)', 'course-steps-navigator' ) ),
+			el( 'span', { className: 'csnav__tag' }, isCurrent ? __( 'editing', 'course-steps-navigator' ) : label ),
+			isCurrent && el( VisuallyHidden, null, label )
 		);
 	}
 
-	/** Steps tree - scrolls the current step into view after mounting. */
-	function Tree() {
-		var ref = useRef( null );
-		useEffect( function () {
-			var node = ref.current;
-			if ( ! node ) {
-				return;
-			}
-			var cur = node.querySelector( '.csnav__row--current' );
-			if ( cur && cur.scrollIntoView ) {
-				try {
-					cur.scrollIntoView( { block: 'center' } );
-				} catch ( e ) {
-					cur.scrollIntoView();
-				}
+	function Outline( { outline } ) {
+		const ref = useRef( null );
+
+		useEffect( () => {
+			const current = ref.current && ref.current.querySelector( '[aria-current]' );
+			if ( current ) {
+				current.scrollIntoView( { block: 'center' } );
 			}
 		}, [] );
 
 		return el(
 			'nav',
-			{ ref: ref, className: 'csnav__tree', 'aria-label': i18n.panelTitle },
-			data.steps.map( function ( step, i ) {
-				return Row( step, step.id ? 's' + step.id : 'x' + i );
-			} )
+			{ ref, className: 'csnav__tree', 'aria-label': __( 'Course steps', 'course-steps-navigator' ) },
+			groupOutline( outline ).map( ( section, i ) =>
+				el(
+					Fragment,
+					{ key: i },
+					section.title && el( 'h3', { className: 'csnav__section' }, section.title ),
+					el(
+						'ol',
+						{ className: 'csnav__list', role: 'list' },
+						section.items.map( ( { item, children } ) =>
+							el(
+								'li',
+								{ key: item.id },
+								el( Row, { item } ),
+								children.length > 0 &&
+									el(
+										'ol',
+										{ className: 'csnav__list csnav__list--nested', role: 'list' },
+										children.map( ( child ) => el( 'li', { key: child.id }, el( Row, { item: child } ) ) )
+									)
+							)
+						)
+					)
+				)
+			)
 		);
 	}
 
-	/**
-	 * Panel content. The top section (title + progress + actions) is sticky,
-	 * so "Save and next" does not scroll away under the header in longer courses.
-	 */
-	function body( busy, setBusy ) {
-		var idx = currentIndex();
-		var progress = data.total > 0 ? Math.round( ( data.filled / data.total ) * 100 ) : 0;
-		var remaining = Math.max( 0, data.total - data.filled );
+	function Panel() {
+		const [ isBusy, setBusy ] = useState( false );
+		const { isEmptyNow, isLocked } = useSelect( ( registrySelect ) => {
+			const editor = registrySelect( 'core/editor' );
+			return {
+				isEmptyNow: editor.getCurrentPost().csnav_empty,
+				isLocked: editor.isPostSavingLocked(),
+			};
+		}, [] );
 
-		var nextUrl = nextStepUrl( idx, false );
-		var nextEmptyUrl = nextStepUrl( idx, true );
-		var saveTarget = nextUrl || data.builderUrl;
+		const outline = data.outline.map( ( item ) =>
+			item.id === data.currentId && typeof isEmptyNow === 'boolean' ? { ...item, empty: isEmptyNow } : item
+		);
+		const steps = outline.filter( isStep );
+		const filled = steps.filter( ( step ) => ! step.empty ).length;
+		const remaining = steps.length - filled;
+		const nextUrl = nextStepUrl( steps, false );
+		const nextEmptyUrl = nextStepUrl( steps, true );
+
+		let saveLabel = __( 'Save', 'course-steps-navigator' );
+		if ( isBusy ) {
+			saveLabel = __( 'Saving…', 'course-steps-navigator' );
+		} else if ( nextUrl ) {
+			saveLabel = __( 'Save and next', 'course-steps-navigator' );
+		} else if ( data.builderUrl ) {
+			saveLabel = __( 'Save and open course builder', 'course-steps-navigator' );
+		}
+
+		async function onSave() {
+			const target = nextUrl || data.builderUrl;
+			let isLeaving = false;
+			setBusy( true );
+			wp.a11y.speak( __( 'Saving…', 'course-steps-navigator' ) );
+			try {
+				isLeaving = ( await saveStep() ) && !! target;
+			} finally {
+				// When leaving, the button stays busy until the next page loads. If the user
+				// stops that in the browser warning, it has to work again.
+				setTimeout( () => setBusy( false ), isLeaving ? 3000 : 0 );
+			}
+			if ( isLeaving ) {
+				window.location.assign( target );
+			}
+		}
 
 		return el(
-			Fragment,
-			null,
+			'div',
+			{ className: 'csnav csnav--sidebar' },
 			el(
 				'div',
 				{ className: 'csnav__head' },
-				el( 'div', { className: 'csnav__course' }, data.courseTitle ),
+				el( 'p', { className: 'csnav__course' }, data.courseTitle ),
 				el(
-					'div',
-					{ className: 'csnav__prog' },
-					el(
-						'div',
-						{ className: 'csnav__progrow' },
-						el( 'span', null, i18n.filledOf ),
-						el( 'span', { className: 'csnav__num' }, data.filled + ' / ' + data.total )
-					),
-					el( 'div', { className: 'csnav__bar' }, el( 'i', { style: { width: progress + '%' } } ) ),
-					remaining > 0
-						? el( 'div', { className: 'csnav__todo' }, i18n.toFill )
-						: el( 'div', { className: 'csnav__alldone' }, i18n.allDone )
+					'p',
+					{ className: 'csnav__progrow', id: 'csnav-progress' },
+					/* translators: 1: number of steps with content, 2: number of all steps. */
+					sprintf( __( '%1$d of %2$d steps have content', 'course-steps-navigator' ), filled, steps.length )
+				),
+				el( 'progress', { className: 'csnav__bar', value: filled, max: steps.length, 'aria-labelledby': 'csnav-progress' } ),
+				el(
+					'p',
+					{ className: remaining ? 'csnav__todo' : 'csnav__alldone' },
+					remaining
+						? /* translators: %d: number of empty steps. */
+						  sprintf( _n( '%d step to fill', '%d steps to fill', remaining, 'course-steps-navigator' ), remaining )
+						: __( 'All steps filled', 'course-steps-navigator' )
 				),
 				el(
 					Button,
 					{
 						variant: 'primary',
-						className: 'csnav__btn csnav__btn--primary',
-						isBusy: busy,
-						'aria-disabled': busy,
-						disabled: busy,
-						onClick: function () {
-							saveAndGo( saveTarget, setBusy );
-						},
+						className: 'csnav__btn',
+						isBusy,
+						disabled: isBusy || isLocked,
+						accessibleWhenDisabled: true,
+						onClick: onSave,
 					},
-					busy ? i18n.saving : i18n.saveNext + ' →'
+					saveLabel
 				),
-				nextEmptyUrl
-					? el(
-							Button,
-							{ variant: 'secondary', className: 'csnav__btn', onClick: function () { go( nextEmptyUrl ); } },
-							i18n.nextEmpty + ' →'
-					  )
-					: null
+				nextEmptyUrl && el( Button, { variant: 'secondary', className: 'csnav__btn', href: nextEmptyUrl }, __( 'Next empty', 'course-steps-navigator' ) )
 			),
-			el( Tree ),
-			data.builderUrl
-				? el( 'a', { className: 'csnav__builder', href: data.builderUrl }, i18n.backBuilder )
-				: null
+			el( Outline, { outline } ),
+			data.builderUrl && el( 'a', { className: 'csnav__builder', href: data.builderUrl }, __( 'Open course builder', 'course-steps-navigator' ) )
 		);
 	}
 
-	function CourseNav() {
-		var busyState = useState( false );
-		var busy = busyState[ 0 ];
-		var setBusy = busyState[ 1 ];
+	/**
+	 * Reads or stores whether the user closed the panel. Storage may be blocked.
+	 *
+	 * @param {string} [value] '1' (open) or '0' (closed); without it the value is read.
+	 * @return {?string} Stored value.
+	 */
+	function panelState( value ) {
+		try {
+			if ( value ) {
+				window.localStorage.setItem( STORAGE_KEY, value );
+			}
+			return window.localStorage.getItem( STORAGE_KEY );
+		} catch ( error ) {
+			return null;
+		}
+	}
 
-		// A dedicated panel with its own icon in the top toolbar - visible, not buried
-		// under the native document panels (Status, Author etc.).
+	/** Whether the sidebar opens next to the editor and not over it. */
+	const isWideScreen = () => window.matchMedia( '(min-width: 782px)' ).matches;
+
+	function CourseNav() {
+		const active = useSelect( ( registrySelect ) => registrySelect( 'core/edit-post' ).getActiveGeneralSidebarName(), [] );
+		const previous = useRef( null );
+		const isRestored = useRef( false );
+
+		// Every step is a new page load: open the panel again unless the user closed it.
+		// "active" is undefined until the editor has set its default sidebar, so the panel
+		// is opened after that, exactly once. On small screens it would cover the editor.
+		useEffect( () => {
+			if ( ! isRestored.current && active !== undefined ) {
+				isRestored.current = true;
+				if ( panelState() !== '0' && isWideScreen() ) {
+					dispatch( 'core/edit-post' ).openGeneralSidebar( SIDEBAR );
+				}
+			}
+		}, [ active ] );
+
+		useEffect( () => {
+			if ( active === SIDEBAR ) {
+				panelState( '1' );
+			} else if ( ! active && previous.current && isWideScreen() ) {
+				panelState( '0' ); // On a small screen the editor closes every sidebar by itself.
+			}
+			previous.current = active;
+		}, [ active ] );
+
+		const title = __( 'Course navigation', 'course-steps-navigator' );
 		return el(
 			Fragment,
 			null,
-			PluginSidebarMoreMenuItem
-				? el( PluginSidebarMoreMenuItem, { target: 'csnav-sidebar', icon: icon }, i18n.panelTitle )
-				: null,
-			el(
-				PluginSidebar,
-				{ name: 'csnav-sidebar', title: i18n.panelTitle, icon: icon },
-				el( 'div', { className: 'csnav csnav--sidebar' }, body( busy, setBusy ) )
-			)
+			el( PluginSidebarMoreMenuItem, { target: 'csnav-sidebar', icon }, title ),
+			el( PluginSidebar, { name: 'csnav-sidebar', title, icon }, el( Panel ) )
 		);
 	}
 
-	registerPlugin( 'csnav', { icon: icon, render: CourseNav } );
-
-	/* ------------------------------------------------------------------ *
-	 * Keeping the panel open between steps.
-	 * "Save and next" reloads the page, and a plugin panel does not survive
-	 * the reload - without this it would have to be opened manually on every
-	 * step. The open state is remembered in localStorage and restored on load.
-	 * ------------------------------------------------------------------ */
-	var SIDEBAR_ID = 'csnav/csnav-sidebar';
-	// WordPress 6.6 moved the editor sidebars to the 'core' scope (and PluginSidebar to
-	// wp.editor in the same release); the old scope still works there but is deprecated.
-	var SCOPE = ( wp.editor && wp.editor.PluginSidebar ) ? 'core' : 'core/edit-post';
-	// Below this width the sidebar covers the whole editor, so it is not opened by default.
-	var NARROW_SCREEN = 782;
-	var LS_KEY = 'csnavOpen';
-
-	function activeArea() {
-		var iface = wp.data.select( 'core/interface' );
-		return iface && iface.getActiveComplementaryArea ? iface.getActiveComplementaryArea( SCOPE ) : null;
-	}
-
-	function openOurSidebar() {
-		try {
-			var di = wp.data.dispatch( 'core/interface' );
-			if ( di && di.enableComplementaryArea ) {
-				di.enableComplementaryArea( SCOPE, SIDEBAR_ID );
-				return;
-			}
-		} catch ( e ) {}
-		try {
-			var dp = wp.data.dispatch( 'core/edit-post' );
-			if ( dp && dp.openGeneralSidebar ) {
-				dp.openGeneralSidebar( SIDEBAR_ID );
-			}
-		} catch ( e ) {}
-	}
-
-	// Whether the user EXPLICITLY closed our panel - only then is it NOT opened by default.
-	// No entry (first visit) => open it, so the user does not have to click the icon.
-	function userClosed() {
-		try {
-			return localStorage.getItem( LS_KEY ) === '0';
-		} catch ( e ) {
-			return false;
-		}
-	}
-
-	// Persistence: store '1' when our panel is active. Store '0' ONLY when the user
-	// closes OUR panel (it was open -> no longer is), never on mount transitions -
-	// otherwise a slow editor start would store '0' and permanently suppress default opening.
-	function attachPersist( state ) {
-		var last = activeArea();
-		if ( last === SIDEBAR_ID ) {
-			state.opened = true;
-		}
-		wp.data.subscribe( function () {
-			var area = activeArea();
-			if ( area === last ) {
-				return;
-			}
-			var wasOurs = ( last === SIDEBAR_ID );
-			last = area;
-			try {
-				if ( area === SIDEBAR_ID ) {
-					state.opened = true;
-					localStorage.setItem( LS_KEY, '1' );
-				} else if ( state.opened || wasOurs ) {
-					localStorage.setItem( LS_KEY, '0' );
-				}
-			} catch ( e ) {}
-		} );
-	}
-
-	var domReady = wp.domReady || function ( cb ) {
-		if ( document.readyState !== 'loading' ) {
-			cb();
-		} else {
-			document.addEventListener( 'DOMContentLoaded', cb );
-		}
-	};
-
-	domReady( function () {
-		var state = { opened: false };
-
-		// Explicitly closed by the user, or a narrow screen -> only observe, do not force it open.
-		if ( userClosed() || window.innerWidth < NARROW_SCREEN ) {
-			attachPersist( state );
-			return;
-		}
-
-		// Note: the "active panel" state may already be set to ours while its content is NOT
-		// rendered (the SlotFill registers shortly after the editor starts; with large courses
-		// mounting takes a while). Keep trying to open it until our panel ACTUALLY appears in the DOM -
-		// do not rely on the state. Generous limit (~20 s), so a slow mount does not give up.
-		var tries = 0;
-		var timer = setInterval( function () {
-			tries++;
-			if ( document.querySelector( '.csnav--sidebar' ) ) {
-				state.opened = true;
-				clearInterval( timer );
-				attachPersist( state );
-				return;
-			}
-			if ( tries > 80 ) {
-				clearInterval( timer );
-				attachPersist( state );
-				return;
-			}
-			openOurSidebar();
-		}, 250 );
-	} );
-} )( window.wp );
+	wp.plugins.registerPlugin( 'csnav', { icon, render: CourseNav } );
+} )( window.wp, window.csnavData );

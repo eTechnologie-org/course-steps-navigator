@@ -59,14 +59,14 @@ const log = (name, ok, info) => { results.push({ name, ok, info }); };
   log('panel open by default on first visit', p.open, p.head);
   log('outline rows', p.rows.length === 7, JSON.stringify(p.rows));
   log('image-only Lesson 3 shows has content', p.rows.some(r => /Lesson 3.*has content/.test(r)), JSON.stringify(p.rows.filter(r => /Lesson 3/.test(r))));
-  log('counter 3 / 5 on first visit (Lesson 1, Topic 2.1, image-only Lesson 3)', p.head.includes('3 / 5'), p.head);
+  log('counter 3 / 5 on first visit (Lesson 1, Topic 2.1, image-only Lesson 3)', p.head.includes('3 of 5'), p.head);
   const native = await page.locator('#learndash_course_navigation_admin_meta').count();
   log('native LearnDash navigation box hidden', native === 0, 'count=' + native);
   await page.screenshot({ path: OUT + '1-editor-with-panel.png' });
   await page.locator('.csnav--sidebar').screenshot({ path: OUT + '2-panel.png' });
 
   // 2. Next empty from Lesson 2 -> Topic 2.2 (next empty after current).
-  await page.getByRole('button', { name: /Next empty/ }).click();
+  await page.getByRole('link', { name: /Next empty/ }).click();
   await page.waitForURL(new RegExp(`post=${ids.t2}&`), { timeout: 30000 }).catch(() => {});
   log('Next empty goes to Topic 2.2', page.url().includes(`post=${ids.t2}&`), page.url());
 
@@ -79,13 +79,13 @@ const log = (name, ok, info) => { results.push({ name, ok, info }); };
   log('Save and next opens Lesson 3', page.url().includes(`post=${ids.l3}&`), page.url());
   await page.waitForSelector('.csnav--sidebar', { timeout: 30000 }).catch(() => {});
   p = await panel();
-  log('Topic 2.2 now has content, counter 4 / 5', p.head.includes('4 / 5') && p.rows.some(r => /Topic 2\.2.*has content/.test(r)), p.head + ' || ' + p.rows.join(' ; '));
+  log('Topic 2.2 now has content, counter 4 / 5', p.head.includes('4 of 5') && p.rows.some(r => /Topic 2\.2.*has content/.test(r)), p.head + ' || ' + p.rows.join(' ; '));
   log('no step labelled done', !p.rows.some(r => /\bdone\b/.test(r)), '');
 
   // 4. Last step: Save and next (no content changes) -> course builder. The LearnDash
   // settings boxes do not mark the post as changed, so they must be saved anyway.
   const metaBoxSave = page.waitForRequest(r => r.method() === 'POST' && /meta-box-loader/.test(r.url()), { timeout: 30000 }).then(() => true, () => false);
-  await page.getByRole('button', { name: /Save and next/ }).click();
+  await page.getByRole('button', { name: /Save and (next|open)/ }).click();
   log('Save and next saves the settings boxes without content changes', await metaBoxSave, '');
   await page.waitForURL(new RegExp(`post=${ids.course}&`), { timeout: 30000 }).catch(() => {});
   log('Save and next on last step opens the course', page.url().includes(`post=${ids.course}&`), page.url());
@@ -128,6 +128,35 @@ const log = (name, ok, info) => { results.push({ name, ok, info }); };
   await btn.click();
   await page.waitForURL(new RegExp(`post=${ids.l2}&`), { timeout: 60000 }).catch(() => {});
   log('retry after a failed save opens Lesson 2', page.url().includes(`post=${ids.l2}&`), page.url());
+
+  // 8. The post is saved but the LearnDash settings are not: stay on the step and say so.
+  await page.waitForFunction(() => wp.data.select('core/editor').getCurrentPostId(), null, { timeout: 60000 });
+  await page.waitForSelector('.csnav--sidebar', { timeout: 30000 }).catch(() => {});
+  const errorsBefore = errors.length;
+  await page.route(/meta-box-loader/, r => r.fulfill({ status: 500, body: 'Simulated failure' }));
+  await btn.click();
+  const notice = await page.locator('.interface-interface-skeleton__content .is-error').filter({ hasText: /LearnDash settings/ }).first().waitFor({ timeout: 20000 }).then(() => true, () => false);
+  log('failed settings save stays on the step', page.url().includes(`post=${ids.l2}&`), page.url());
+  log('failed settings save shows an error notice', notice, '');
+  log('failed settings save leaves the button usable', await btn.isEnabled(), await btn.innerText().catch(() => '?'));
+  await page.unroute(/meta-box-loader/);
+  errors.length = errorsBefore; // The simulated 500 again.
+
+  // 9. Another plugin locks saving: the button must not pretend to save.
+  await page.evaluate(() => wp.data.dispatch('core/editor').lockPostSaving('csnav-test'));
+  log('button disabled while saving is locked', await btn.isDisabled(), '');
+  await page.evaluate(() => wp.data.dispatch('core/editor').unlockPostSaving('csnav-test'));
+  log('button enabled again after unlocking', await btn.isEnabled(), '');
+
+  // 10. The Block tab does not count as closing the panel, closing the sidebar from there does.
+  const sidebar = (name) => page.evaluate((n) => { const d = wp.data.dispatch('core/edit-post'); if (n) { d.openGeneralSidebar(n); } else { d.closeGeneralSidebar(); } }, name);
+  const stored = () => page.evaluate(() => localStorage.getItem('csnavOpen'));
+  await sidebar('edit-post/block');
+  await page.waitForTimeout(500);
+  log('Block tab keeps the panel for the next step', await stored() === '1', 'ls=' + await stored());
+  await sidebar('');
+  await page.waitForTimeout(500);
+  log('closing the sidebar from the Block tab is remembered', await stored() === '0', 'ls=' + await stored());
 
   log('no JS errors', errors.length === 0, errors.join(' | '));
   console.log(JSON.stringify(results, null, 1));

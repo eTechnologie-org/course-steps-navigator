@@ -1,3 +1,8 @@
+# LF everywhere, also in the release zip built on Windows
+* text=auto eol=lf
+*.png binary
+*.mo binary
+
 # Exclude from git archive (release zip)
 .gitignore export-ignore
 .gitattributes export-ignore
