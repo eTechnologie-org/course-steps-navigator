@@ -81,8 +81,11 @@ const log = (name, ok, info) => { results.push({ name, ok, info }); };
   log('Topic 2.2 now has content, counter 4 / 5', p.head.includes('4 / 5') && p.rows.some(r => /Topic 2\.2.*has content/.test(r)), p.head + ' || ' + p.rows.join(' ; '));
   log('no step labelled done', !p.rows.some(r => /\bdone\b/.test(r)), '');
 
-  // 4. Last step: Save and next (no changes) -> course builder.
+  // 4. Last step: Save and next (no content changes) -> course builder. The LearnDash
+  // settings boxes do not mark the post as changed, so they must be saved anyway.
+  const metaBoxSave = page.waitForRequest(r => r.method() === 'POST' && /meta-box-loader/.test(r.url()), { timeout: 30000 }).then(() => true, () => false);
   await page.getByRole('button', { name: /Save and next/ }).click();
+  log('Save and next saves the settings boxes without content changes', await metaBoxSave, '');
   await page.waitForURL(new RegExp(`post=${ids.course}&`), { timeout: 30000 }).catch(() => {});
   log('Save and next on last step opens the course', page.url().includes(`post=${ids.course}&`), page.url());
 
@@ -107,6 +110,23 @@ const log = (name, ok, info) => { results.push({ name, ok, info }); };
   // 6. Saved content really in the database.
   const saved = await page.evaluate(async (id) => { const r = await wp.apiFetch({ path: `/wp/v2/sfwd-topic/${id}?context=edit` }).catch(e => ({ err: e.message })); return r.content ? r.content.raw : JSON.stringify(r); }, ids.t2);
   log('Topic 2.2 content saved in DB', /Written in the UI test/.test(saved), saved.slice(0, 120));
+
+  // 7. Failed save: stay on the step, button usable again.
+  const jsErrorsBefore = errors.length;
+  const isSave = r => r.method() !== 'GET' && /sfwd-lessons/.test(decodeURIComponent(r.url()));
+  await page.route(isSave, r => r.fulfill({ status: 500, contentType: 'application/json', body: '{"code":"csnav_test","message":"Simulated failure"}' }));
+  await page.evaluate(() => wp.data.dispatch('core/block-editor').insertBlocks(wp.blocks.createBlock('core/paragraph', { content: 'Failed save test.' })));
+  const btn = page.getByRole('button', { name: /Save and next|Saving/ });
+  await btn.click();
+  await page.waitForTimeout(4000);
+  const btnText = await btn.innerText().catch(() => '?');
+  log('failed save stays on the step', page.url().includes(`post=${ids.l1}&`), page.url());
+  log('failed save leaves the button usable', /Save and next/.test(btnText) && await btn.isEnabled(), btnText);
+  await page.unroute(isSave);
+  errors.length = jsErrorsBefore; // The simulated 500 is logged by the browser as a console error.
+  await btn.click();
+  await page.waitForURL(new RegExp(`post=${ids.l2}&`), { timeout: 60000 }).catch(() => {});
+  log('retry after a failed save opens Lesson 2', page.url().includes(`post=${ids.l2}&`), page.url());
 
   log('no JS errors', errors.length === 0, errors.join(' | '));
   console.log(JSON.stringify(results, null, 1));

@@ -4,7 +4,7 @@ Tags: learndash, lms, course, block editor, navigation
 Requires at least: 6.3
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -87,7 +87,7 @@ Or decide yourself whether a step is empty (`$empty` is the plugin's verdict, `$
 
 = Does "Save and next" publish the step? =
 
-No. It saves the step the same way the editor's Save button does, keeping its current status (draft stays draft). If nothing changed, it simply opens the next step.
+No. It saves the step the same way the editor's Save button does, keeping its current status (draft stays draft). If nothing changed and the step has no settings boxes to save, it simply opens the next step.
 
 = Does "Next empty" save my changes? =
 
@@ -111,6 +111,13 @@ The plugin is translation-ready. A Polish translation is included.
 
 == Changelog ==
 
+= 1.1.1 =
+* Save and next now also saves changes made only in the LearnDash settings of a step, and waits until those settings are saved before opening the next step.
+* If saving fails, Save and next stays on the step instead of moving on, and the button no longer gets stuck on "Saving…".
+* On the last step, Save and next now saves the step even when you have no access to the course builder.
+* LearnDash's own course navigation box is no longer hidden in the Classic Editor, where the panel is not available.
+* With shared course steps, the panel is shown only when the edited step belongs to the course.
+
 = 1.1.0 =
 * Steps that hold media or interactive content now count as filled: images, video, audio, files, galleries, embeds, iframes, H5P, SCORM and Tin Canny, xAPI and similar shortcodes and blocks. Empty placeholders (for example an image block with no image) still count as empty.
 * The status of a filled step is now "has content" instead of "done", so it does not suggest the lesson is finished.
@@ -120,6 +127,9 @@ The plugin is translation-ready. A Polish translation is included.
 * First public release.
 
 == Upgrade Notice ==
+
+= 1.1.1 =
+Fixes Save and next skipping changes made only in the LearnDash settings of a step. Recommended for everyone.
 
 = 1.1.0 =
 Lessons with only an image, video, embed, H5P or SCORM content are no longer shown as empty. Filled steps are labelled "has content".
