@@ -2,9 +2,7 @@
  * Course Steps Navigator - steps navigator in the lesson/topic editor.
  *
  * Renders "Course navigation" in a dedicated slide-out panel with its own icon in
- * the top toolbar (PluginSidebar) + an entry in the "Options" menu; on older
- * WordPress versions without PluginSidebar it falls back to a section in the
- * document sidebar (PluginDocumentSettingPanel).
+ * the top toolbar (PluginSidebar) + an entry in the "Options" menu.
  * Content: progress bar, list of all steps with an empty/filled status,
  * "Save and next" (saves and moves to the next step) and "Next empty" buttons.
  *
@@ -35,9 +33,8 @@
 	}
 	var PluginSidebar = pick( 'PluginSidebar' );
 	var PluginSidebarMoreMenuItem = pick( 'PluginSidebarMoreMenuItem' );
-	var PluginDocumentSettingPanel = pick( 'PluginDocumentSettingPanel' );
 
-	if ( ! PluginSidebar && ! PluginDocumentSettingPanel ) {
+	if ( ! PluginSidebar ) {
 		return;
 	}
 
@@ -261,7 +258,7 @@
 					),
 					el( 'div', { className: 'csnav__bar' }, el( 'i', { style: { width: progress + '%' } } ) ),
 					remaining > 0
-						? el( 'div', { className: 'csnav__todo' }, remaining + ' ' + i18n.toFill )
+						? el( 'div', { className: 'csnav__todo' }, i18n.toFill )
 						: el( 'div', { className: 'csnav__alldone' }, i18n.allDone )
 				),
 				el(
@@ -298,28 +295,19 @@
 		var busy = busyState[ 0 ];
 		var setBusy = busyState[ 1 ];
 
-		// Prefer a dedicated panel with its own icon in the top toolbar - visible, not buried
+		// A dedicated panel with its own icon in the top toolbar - visible, not buried
 		// under the native document panels (Status, Author etc.).
-		if ( PluginSidebar ) {
-			return el(
-				Fragment,
-				null,
-				PluginSidebarMoreMenuItem
-					? el( PluginSidebarMoreMenuItem, { target: 'csnav-sidebar', icon: icon }, i18n.panelTitle )
-					: null,
-				el(
-					PluginSidebar,
-					{ name: 'csnav-sidebar', title: i18n.panelTitle, icon: icon },
-					el( 'div', { className: 'csnav csnav--sidebar' }, body( busy, setBusy ) )
-				)
-			);
-		}
-
-		// Fallback for older WP versions without PluginSidebar - a section in the document sidebar.
 		return el(
-			PluginDocumentSettingPanel,
-			{ name: 'csnav-panel', title: i18n.panelTitle, className: 'csnav' },
-			body( busy, setBusy )
+			Fragment,
+			null,
+			PluginSidebarMoreMenuItem
+				? el( PluginSidebarMoreMenuItem, { target: 'csnav-sidebar', icon: icon }, i18n.panelTitle )
+				: null,
+			el(
+				PluginSidebar,
+				{ name: 'csnav-sidebar', title: i18n.panelTitle, icon: icon },
+				el( 'div', { className: 'csnav csnav--sidebar' }, body( busy, setBusy ) )
+			)
 		);
 	}
 
@@ -332,7 +320,11 @@
 	 * step. The open state is remembered in localStorage and restored on load.
 	 * ------------------------------------------------------------------ */
 	var SIDEBAR_ID = 'csnav/csnav-sidebar';
-	var SCOPE = 'core/edit-post';
+	// WordPress 6.6 moved the editor sidebars to the 'core' scope (and PluginSidebar to
+	// wp.editor in the same release); the old scope still works there but is deprecated.
+	var SCOPE = ( wp.editor && wp.editor.PluginSidebar ) ? 'core' : 'core/edit-post';
+	// Below this width the sidebar covers the whole editor, so it is not opened by default.
+	var NARROW_SCREEN = 782;
 	var LS_KEY = 'csnavOpen';
 
 	function activeArea() {
@@ -403,8 +395,8 @@
 	domReady( function () {
 		var state = { opened: false };
 
-		// Explicitly closed by the user -> only observe, do not force it open.
-		if ( userClosed() ) {
+		// Explicitly closed by the user, or a narrow screen -> only observe, do not force it open.
+		if ( userClosed() || window.innerWidth < NARROW_SCREEN ) {
 			attachPersist( state );
 			return;
 		}

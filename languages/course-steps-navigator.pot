@@ -2,7 +2,7 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Course Steps Navigator for LearnDash 1.1.0\n"
+"Project-Id-Version: Course Steps Navigator for LearnDash 1.1.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/course-steps-navigator\n"
 "POT-Creation-Date: 2026-12-22 18:00+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
@@ -53,8 +53,10 @@ msgstr ""
 msgid "Filled"
 msgstr ""
 
+#. translators: %d: number of steps that are still empty.
 #: includes/class-csnav-editor-nav.php:187
-msgid "to fill"
+#, php-format
+msgid "%d to fill"
 msgstr ""
 
 #: includes/class-csnav-editor-nav.php:188

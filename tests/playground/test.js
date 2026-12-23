@@ -12,8 +12,9 @@ const log = (name, ok, info) => { results.push({ name, ok, info }); };
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await ctx.newPage();
   const errors = [];
-  // Ignored: Chrome blocks the unload handler in TinyMCE (loaded by LearnDash on its screens), not our code.
-  page.on('console', m => { if (m.type() === 'error' && !(/unload is not allowed/.test(m.text()) && /tinymce/.test((m.location() || {}).url || ''))) errors.push(m.text().slice(0, 200)); });
+  // Ignored: Chrome blocks the unload handler in TinyMCE (loaded by LearnDash on its screens), not our code;
+  // and the test image of Lesson 3 at example.invalid, which cannot load by design.
+  page.on('console', m => { if (m.type() === 'error' && !(/unload is not allowed/.test(m.text()) && /tinymce/.test((m.location() || {}).url || '')) && !/example\.invalid/.test((m.location() || {}).url || '')) errors.push(m.text().slice(0, 200)); });
   page.on('pageerror', e => errors.push('pageerror: ' + e.message.slice(0, 200)));
 
   const edit = async (id) => {
