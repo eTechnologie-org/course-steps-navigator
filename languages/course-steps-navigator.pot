@@ -2,83 +2,117 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Course Steps Navigator for LearnDash 1.1.2\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/course-steps-navigator\n"
-"POT-Creation-Date: 2026-12-22 18:00+0000\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"POT-Creation-Date: 2026-12-23T13:04:29+00:00\n"
+"Project-Id-Version: Course Steps Navigator for LearnDash 1.2.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/course-steps-navigator\n"
 "X-Domain: course-steps-navigator\n"
+"X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
-#: course-steps-navigator.php
+#: course-steps-navigator.php:3
 msgid "Course Steps Navigator for LearnDash"
 msgstr ""
 
 #. Description of the plugin
-#: course-steps-navigator.php
+#: course-steps-navigator.php:4
 msgid "Adds a course navigation panel to the LearnDash lesson and topic editor, with progress, the status of every step and \"Save and next\" buttons."
 msgstr ""
 
 #. Author of the plugin
-#: course-steps-navigator.php
+#: course-steps-navigator.php:8
 msgid "eTechnologie"
 msgstr ""
 
 #. Author URI of the plugin
-#: course-steps-navigator.php
+#: course-steps-navigator.php:9
 msgid "https://etechnologie.pl/en/"
 msgstr ""
 
-#: course-steps-navigator.php:57
+#: course-steps-navigator.php:53
 msgid "Course Steps Navigator requires LearnDash to be installed and active."
 msgstr ""
 
-#: includes/class-csnav-editor-nav.php:183
-msgid "Course navigation"
+#: includes/class-csnav-editor-nav.php:161
+msgid "Whether the course step has no content yet."
 msgstr ""
 
-#: includes/class-csnav-editor-nav.php:184
-msgid "Save and next"
+#: assets/js/editor-nav.js:178
+msgid "The step was saved, but its LearnDash settings were not. Try again before you open the next step."
 msgstr ""
 
-#: includes/class-csnav-editor-nav.php:185
-msgid "Next empty"
-msgstr ""
-
-#: includes/class-csnav-editor-nav.php:186
-msgid "Filled"
-msgstr ""
-
-#. translators: %d: number of steps that are still empty.
-#: includes/class-csnav-editor-nav.php:187
-#, php-format
-msgid "%d to fill"
-msgstr ""
-
-#: includes/class-csnav-editor-nav.php:188
+#: assets/js/editor-nav.js:241
 msgid "has content"
 msgstr ""
 
-#: includes/class-csnav-editor-nav.php:189
+#: assets/js/editor-nav.js:244
+msgid "quiz"
+msgstr ""
+
+#: assets/js/editor-nav.js:247
 msgid "empty"
 msgstr ""
 
-#: includes/class-csnav-editor-nav.php:190
+#: assets/js/editor-nav.js:258
+msgid "(no title)"
+msgstr ""
+
+#: assets/js/editor-nav.js:259
 msgid "editing"
 msgstr ""
 
-#: includes/class-csnav-editor-nav.php:191
-msgid "All steps filled"
+#: assets/js/editor-nav.js:276
+msgid "Course steps"
 msgstr ""
 
-#: includes/class-csnav-editor-nav.php:192
+#: assets/js/editor-nav.js:323
+msgid "Save"
+msgstr ""
+
+#: assets/js/editor-nav.js:325
+#: assets/js/editor-nav.js:336
 msgid "Saving…"
 msgstr ""
 
-#: includes/class-csnav-editor-nav.php:193
+#: assets/js/editor-nav.js:327
+msgid "Save and next"
+msgstr ""
+
+#: assets/js/editor-nav.js:329
+msgid "Save and open course builder"
+msgstr ""
+
+#. translators: 1: number of steps with content, 2: number of all steps.
+#: assets/js/editor-nav.js:360
+#, js-format
+msgid "%1$d of %2$d steps have content"
+msgstr ""
+
+#. translators: %d: number of empty steps.
+#: assets/js/editor-nav.js:368
+#, js-format
+msgid "%d step to fill"
+msgid_plural "%d steps to fill"
+msgstr[0] ""
+msgstr[1] ""
+
+#: assets/js/editor-nav.js:369
+msgid "All steps filled"
+msgstr ""
+
+#: assets/js/editor-nav.js:383
+msgid "Next empty"
+msgstr ""
+
+#: assets/js/editor-nav.js:386
 msgid "Open course builder"
+msgstr ""
+
+#: assets/js/editor-nav.js:436
+msgid "Course navigation"
 msgstr ""

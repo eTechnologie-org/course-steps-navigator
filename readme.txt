@@ -1,10 +1,10 @@
 === Course Steps Navigator for LearnDash ===
 Contributors: etechnologie
 Tags: learndash, lms, course, block editor, navigation
-Requires at least: 6.3
+Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.2
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -17,9 +17,9 @@ Building a LearnDash course usually means jumping back and forth: open the cours
 When you edit a lesson or a topic that belongs to a course, a **Course navigation** panel opens in the block editor sidebar. It shows:
 
 * a progress bar: how many lessons and topics already have content,
-* the full course outline in builder order, including section headings,
-* a status for every step: *editing*, *has content* or *empty*,
-* **Save and next**: saves the current step and opens the next one (on the last step it opens the course builder),
+* the full course outline in builder order, including section headings and quizzes,
+* a status for every lesson and topic: *editing*, *has content* or *empty*,
+* **Save and next**: saves the current step together with its LearnDash settings and opens the next one (on the last step the button reads *Save and open course builder*),
 * **Next empty**: jumps to the next step that still has no content, starting again from the top of the course when needed,
 * a link back to the course builder.
 
@@ -30,9 +30,9 @@ It is made for filling in a course skeleton: for example an outline you created 
 * Works in the block editor (Gutenberg) for LearnDash lessons and topics that are assigned to a course.
 * Reads the course structure through the LearnDash API. It does not touch the course builder screen and does not use iframes.
 * Adds its own icon to the editor toolbar and an entry in the editor's options menu.
-* Opens automatically the first time. If you close it, it stays closed until you open it again. On narrow screens it does not open by itself, because it would cover the editor.
-* Hides LearnDash's own course navigation box on lesson and topic screens, because the panel shows the same links plus status and progress. You can keep the native box with a filter (see FAQ).
-* Tested with WordPress 7.2, LearnDash 5.1.4 and PHP 7.4 and 8.3.
+* Opens automatically on screens at least 782 px wide. If you close it, it stays closed until you open it again.
+* Hides LearnDash's own course navigation box on lesson and topic screens, because the panel links to the same lessons, topics and quizzes and adds status and progress. You can keep the native box with a filter (see FAQ).
+* Tested with WordPress 6.7 and 7.2, LearnDash 5.1.4 and PHP 7.4, 8.3 and 8.4.
 
 = Privacy =
 
@@ -61,16 +61,17 @@ The panel appears only when all of these are true:
 * you are editing a LearnDash lesson or topic,
 * the step is assigned to a course.
 
-Quizzes and the course page itself are not covered.
+On quiz screens and on the course page the panel does not appear. Quizzes are listed in the panel as links, without a status, because a quiz is built from questions.
 
 = What counts as content? =
 
-A step *has content* when it contains at least two characters of text, or media or an interactive element:
+A step *has content* when it contains at least two characters of text (one is enough in Chinese, Japanese and Korean), or media or an interactive element:
 
 * an image, video, audio, file, gallery, cover, media & text or embed block that points at a file or URL,
-* an HTML image, video, audio, iframe or embed tag with a source (for example an iframe in a Custom HTML block),
-* a shortcode or a third-party block whose name mentions H5P, SCORM, Tin Canny, xAPI, video, audio, embed, a playlist, a gallery, a PDF, Canva or a form, for example `[h5p id="1"]`,
-* a synced pattern.
+* an HTML image, video, audio, iframe or embed tag with a source (for example an iframe in a Custom HTML block), an SVG drawing or a canvas,
+* a synced pattern,
+* a video set in the LearnDash settings of the step (Video Progression),
+* a shortcode or a third-party block whose name mentions H5P, SCORM, Tin Canny, xAPI, video, audio, embed, a playlist, a gallery, a PDF, Canva or a form, for example `[h5p id="1"]`.
 
 A step is *empty* when none of that is there. Empty placeholders do not count: an image block with no image chosen, empty paragraphs, or layout blocks with nothing inside. LearnDash's own blocks (such as the course content list) do not count either.
 
@@ -92,7 +93,7 @@ No. It saves the step the same way the editor's Save button does, keeping its cu
 
 = Does "Next empty" save my changes? =
 
-No, it only moves to the next empty step. If you have unsaved changes, the editor shows its usual warning before leaving the page. Use Save and next when you want to save first.
+No, it only moves to the next empty step. If you have unsaved changes, also in the LearnDash settings of the step, the browser warns you before leaving the page. Use Save and next when you want to save first.
 
 = Can I keep LearnDash's native navigation box? =
 
@@ -111,6 +112,22 @@ The plugin is translation-ready. A Polish translation is included.
 3. The panel icon in the editor toolbar.
 
 == Changelog ==
+
+= 1.2.0 =
+* Save and next stays on the step and shows an error when the LearnDash settings could not be saved. Until now the next step opened and the changes were lost.
+* Leaving a step with unsaved LearnDash settings now shows the browser warning.
+* The status and the progress bar update right after saving, without reloading the page.
+* Save and next respects plugins that lock saving.
+* The panel title is no longer hidden under the sidebar header, long step titles are shown in full, and right-to-left languages are supported.
+* Accessibility: steps are links in nested lists, the progress bar has a name and a value, keyboard focus is never hidden under the panel head, and all text has at least 4.5:1 contrast.
+* The panel stays open for the next step after you switch to the Block tab.
+* The course builder link opens the Builder tab of the course.
+* The status of long lessons is calculated faster.
+* The "steps to fill" counter has singular and plural forms.
+* Quizzes are listed in the outline, so no link is lost when LearnDash's own navigation box is hidden.
+* A video set in the LearnDash settings of a step counts as content. SVG drawings, canvas and single Chinese, Japanese or Korean characters count as content.
+* Requires WordPress 6.7 or newer.
+* For developers: the unused constants CSNAV_PATH and CSNAV_URL are gone, and the CSS classes and the script data of the panel have changed.
 
 = 1.1.2 =
 * A step that holds only a synced pattern or a form (block or shortcode) now counts as "has content".
@@ -137,8 +154,8 @@ The plugin is translation-ready. A Polish translation is included.
 
 == Upgrade Notice ==
 
-= 1.1.2 =
-Small fixes: synced patterns and forms count as content, no automatic opening on narrow screens, faster loading in large courses.
+= 1.2.0 =
+Save and next no longer loses LearnDash settings when saving them fails. The panel is faster to read and works with keyboard and screen readers. Requires WordPress 6.7.
 
 = 1.1.1 =
 Fixes Save and next skipping changes made only in the LearnDash settings of a step. Recommended for everyone.

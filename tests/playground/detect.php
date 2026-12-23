@@ -22,6 +22,16 @@ $p = function ( $t ) {
 };
 
 // Case name => array( content, expected status: 'empty' or 'has content' ).
+// A real synced pattern: the check looks the referenced post up.
+$csnav_pattern_id = (int) wp_insert_post(
+	array(
+		'post_type'    => 'wp_block',
+		'post_status'  => 'publish',
+		'post_title'   => 'CSNAV test pattern',
+		'post_content' => '<!-- wp:paragraph --><p>Pattern</p><!-- /wp:paragraph -->',
+	)
+);
+
 $cases = array(
 	'empty content'                         => array( '', 'empty' ),
 	'empty paragraph blocks only'           => array( "<!-- wp:paragraph -->\n<p></p>\n<!-- /wp:paragraph -->\n\n<!-- wp:paragraph -->\n<p>&nbsp;</p>\n<!-- /wp:paragraph -->", 'empty' ),
@@ -38,9 +48,13 @@ $cases = array(
 	'iframe in core/html'                   => array( "<!-- wp:html -->\n<iframe src=\"https://example.com\" width=\"600\" height=\"400\"></iframe>\n<!-- /wp:html -->", 'has content' ),
 	'plain text "Hi there"'                 => array( 'Hi there', 'has content' ),
 	'single character "a"'                  => array( $p( 'a' ), 'empty' ),
+	'single CJK character'                  => array( $p( '漢' ), 'has content' ),
+	'non-breaking spaces as entities'       => array( $p( '&#160;&#xa0;&nbsp;' ), 'empty' ),
+	'SVG drawing in core/html'              => array( "<!-- wp:html -->\n<svg viewBox=\"0 0 10 10\"><path d=\"M0 0h10v10z\"/></svg>\n<!-- /wp:html -->", 'has content' ),
 	'learndash/ld-course-content alone'     => array( '<!-- wp:learndash/ld-course-content /-->', 'empty' ),
 	'kadence row layout, no inner content'  => array( "<!-- wp:kadence/rowlayout {\"uniqueID\":\"_a1b2c3\",\"colLayout\":\"equal\"} -->\n<!-- wp:kadence/column {\"uniqueID\":\"_d4e5f6\"} -->\n<div class=\"wp-block-kadence-column kadence-column_d4e5f6\"><div class=\"kt-inside-inner-col\"></div></div>\n<!-- /wp:kadence/column -->\n<!-- /wp:kadence/rowlayout -->", 'empty' ),
-	'synced pattern (core/block with ref)'  => array( '<!-- wp:block {"ref":123} /-->', 'has content' ),
+	'synced pattern (core/block with ref)'  => array( '<!-- wp:block {"ref":' . $csnav_pattern_id . '} /-->', 'has content' ),
+	'core/block with a deleted pattern'     => array( '<!-- wp:block {"ref":999999} /-->', 'empty' ),
 	'core/block without ref'                => array( '<!-- wp:block /-->', 'empty' ),
 	'gravityforms/form block'               => array( '<!-- wp:gravityforms/form {"formId":"1"} /-->', 'has content' ),
 	'[contact-form-7] shortcode'            => array( '[contact-form-7 id="1" title="Contact"]', 'has content' ),
@@ -48,11 +62,12 @@ $cases = array(
 );
 
 $nav    = new CSNAV_Editor_Nav();
-$method = new ReflectionMethod( 'CSNAV_Editor_Nav', 'is_content_empty' );
+$method = new ReflectionMethod( 'CSNAV_Editor_Nav', 'is_step_empty' );
 $method->setAccessible( true );
 
 $label = function ( $content ) use ( $nav, $method ) {
-	return $method->invoke( $nav, $content, 0 ) ? 'empty' : 'has content';
+	$step = new WP_Post( (object) array( 'ID' => 0, 'post_content' => $content ) );
+	return $method->invoke( $nav, $step ) ? 'empty' : 'has content';
 };
 
 $rows = array();

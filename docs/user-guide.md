@@ -6,11 +6,11 @@ Course Steps Navigator adds a **Course navigation** panel to the block editor wh
 
 You need:
 
-- WordPress 6.3 or newer, PHP 7.4 or newer,
+- WordPress 6.7 or newer, PHP 7.4 or newer,
 - LearnDash LMS, installed and active,
 - the block editor. The panel does not appear in the Classic Editor.
 
-Tested with WordPress 7.2, LearnDash 5.1.4 and PHP 7.4 and 8.3.
+Tested with WordPress 6.7 and 7.2, LearnDash 5.1.4 and PHP 8.4.
 
 ## Install
 
@@ -29,6 +29,8 @@ The first time, it opens on its own. Later you can open or close it in two ways:
 - with the checklist icon in the top toolbar of the editor,
 - from the options menu (the three dots in the top right corner) under **Plugins**.
 
+On screens narrower than 782 px the panel does not open on its own, because it would cover the editor.
+
 The plugin remembers what you did: once you close the panel, it stays closed until you open it again. This is saved in your browser, so on another computer it opens by default.
 
 ## What the panel shows
@@ -36,12 +38,12 @@ The plugin remembers what you did: once you close the panel, it stays closed unt
 **Top section.** It stays visible while you scroll:
 
 - the course title,
-- a progress bar with the number of filled steps, for example "Filled 12 / 40", and how many are left, for example "28 to fill",
+- a progress bar with the number of filled steps, for example "12 of 40 steps have content", and how many are left, for example "28 steps to fill",
 - **Save and next** and **Next empty** buttons.
 
-**Course outline.** Below the buttons you see every lesson and topic in the order set in the course builder. Topics are indented under their lesson. If the course uses section headings, they appear between lessons.
+**Course outline.** Below the buttons you see every lesson and topic in the order set in the course builder. Topics are indented under their lesson. If the course uses section headings, they appear between lessons. Quizzes are listed too, under their lesson or at the end of the course. They are links only and do not count in the progress, because a quiz is built from questions.
 
-Each step has a status:
+Each lesson and topic has a status:
 
 | Status | Meaning |
 | --- | --- |
@@ -49,7 +51,7 @@ Each step has a status:
 | has content | the step has text, media or an interactive element |
 | empty | the step has no content yet |
 
-Click any step to open it. Clicking a step does not save the one you are editing: if you have unsaved changes, the editor warns you before leaving the page.
+Click any step to open it. Clicking a step does not save the one you are editing: if you have unsaved changes, also in its LearnDash settings, the browser warns you before leaving the page.
 
 At the bottom there is a link to the course builder.
 
@@ -59,20 +61,22 @@ The panel is made for courses whose structure is ready but whose lessons are sti
 
 1. Open the first lesson of the course.
 2. Write the content.
-3. Click **Save and next**. The lesson is saved and the next step opens.
+3. Click **Save and next**. The lesson is saved together with its LearnDash settings and the next step opens. If anything could not be saved, you stay on the lesson and see an error.
 4. Repeat until the progress bar is full. On the last step of the course, **Save and next** saves it and takes you to the course builder.
 
 Good to know:
 
-- **Next empty** skips steps that already have content and goes straight to the next empty one. When it reaches the end of the course, it starts again from the top. When no empty steps are left, the button disappears and the panel shows "All steps filled". It does not save: if you have unsaved changes, the editor warns you before leaving the page.
+- **Next empty** skips steps that already have content and goes straight to the next empty one. When it reaches the end of the course, it starts again from the top. When no empty steps are left, the button disappears and the panel shows "All steps filled". It does not save: if you have unsaved changes, the browser warns you before leaving the page.
 - **Save and next** keeps the status of the step. A draft stays a draft. Publish the course when you are ready, as usual.
 
 ## When is a step "empty"?
 
-A step **has content** when it contains at least two characters of text, or media or an interactive element:
+A step **has content** when it contains at least two characters of text (one is enough in Chinese, Japanese and Korean), or media or an interactive element:
 
 - an image, video, audio, file, gallery, cover, media & text or embed block that points at a file or URL,
-- an HTML image, video, audio, iframe or embed tag with a source, for example an iframe in a Custom HTML block,
+- an HTML image, video, audio, iframe or embed tag with a source, for example an iframe in a Custom HTML block, an SVG drawing or a canvas,
+- a synced pattern,
+- a video set in the LearnDash settings of the step (Video Progression),
 - a shortcode or a third-party block whose name mentions H5P, SCORM, Tin Canny, xAPI, video, audio, embed, a playlist, a gallery, a PDF or Canva, for example `[h5p id="1"]`.
 
 A step is **empty** when none of that is there. Empty placeholders do not count: an image block with no image chosen, empty paragraphs, or layout blocks with nothing inside. LearnDash's own blocks, such as the course content list, do not count either.
@@ -100,7 +104,7 @@ add_filter( 'csnav_is_step_empty', function ( $empty, $post_id, $content ) {
 
 ## LearnDash's own navigation box
 
-LearnDash shows its own course navigation box on lesson and topic screens. The panel shows the same links plus status and progress, so the plugin hides that box.
+LearnDash shows its own course navigation box on lesson and topic screens. The panel links to the same lessons, topics and quizzes and adds status and progress, so the plugin hides that box.
 
 To keep the native box, add this line to your theme's `functions.php` or to a small custom plugin:
 
