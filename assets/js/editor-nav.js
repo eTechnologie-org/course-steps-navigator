@@ -98,40 +98,76 @@
 		}
 	}
 
+	/** Whether the screen has meta boxes (the LearnDash step settings are meta boxes). */
+	function hasMetaBoxes() {
+		var ep = wp.data.select( 'core/edit-post' );
+		return !! ( ep && ep.hasMetaBoxes && ep.hasMetaBoxes() );
+	}
+
+	function isSavingMetaBoxes() {
+		var ep = wp.data.select( 'core/edit-post' );
+		return !! ( ep && ep.isSavingMetaBoxes && ep.isSavingMetaBoxes() );
+	}
+
+	/** Calls `done` once the meta boxes are no longer being saved. */
+	function afterMetaBoxes( done ) {
+		// The editor starts the meta box request right after the post request;
+		// one tick lets that request start before it is checked.
+		setTimeout( function () {
+			if ( ! isSavingMetaBoxes() ) {
+				done();
+				return;
+			}
+			var unsubscribe = wp.data.subscribe( function () {
+				if ( ! isSavingMetaBoxes() ) {
+					unsubscribe();
+					done();
+				}
+			} );
+		}, 0 );
+	}
+
 	/**
-	 * Saves the current post and navigates to `url` once saving has finished.
-	 * If nothing has changed, navigates immediately.
+	 * Saves the current post and navigates to `url` once saving has finished,
+	 * including the meta boxes. Without a `url` (last step, no access to the course
+	 * builder) it only saves. If the save fails, it stays on the page.
 	 */
 	function saveAndGo( url, setBusy ) {
-		if ( ! url ) {
-			return;
-		}
 		var sel = wp.data.select( 'core/editor' );
 		var dispatch = wp.data.dispatch( 'core/editor' );
 
 		var dirty = sel.isEditedPostDirty && sel.isEditedPostDirty();
-		if ( ! dirty ) {
+		// Changes in meta boxes (LearnDash settings) do not mark the post as dirty,
+		// so with meta boxes on the screen the step is always saved.
+		var needsSave = dirty || hasMetaBoxes();
+		// A step with no title and no content cannot be saved by the editor at all.
+		var saveable = ! sel.isEditedPostSaveable || sel.isEditedPostSaveable();
+
+		if ( ! needsSave || ! saveable ) {
 			go( url );
 			return;
 		}
 
-		if ( setBusy ) {
-			setBusy( true );
-		}
+		setBusy( true );
 
-		var saveStarted = false;
-		var unsubscribe = wp.data.subscribe( function () {
-			var saving = sel.isSavingPost() && ! sel.isAutosavingPost();
-			if ( saving ) {
-				saveStarted = true;
+		Promise.resolve( dispatch.savePost() ).then(
+			function () {
+				if ( sel.didPostSaveRequestSucceed && ! sel.didPostSaveRequestSucceed() ) {
+					setBusy( false ); // The editor shows its own error notice.
+					return;
+				}
+				afterMetaBoxes( function () {
+					if ( url ) {
+						go( url );
+					} else {
+						setBusy( false );
+					}
+				} );
+			},
+			function () {
+				setBusy( false );
 			}
-			if ( saveStarted && ! sel.isSavingPost() ) {
-				unsubscribe();
-				go( url );
-			}
-		} );
-
-		dispatch.savePost();
+		);
 	}
 
 	function StatusTag( status ) {

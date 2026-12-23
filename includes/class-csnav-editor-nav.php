@@ -25,6 +25,14 @@ class CSNAV_Editor_Nav {
 	const STEP_POST_TYPES = array( 'sfwd-lessons', 'sfwd-topic' );
 
 	/**
+	 * Navigation data of the current screen: null = not resolved yet,
+	 * array() = no panel on this screen.
+	 *
+	 * @var array|null
+	 */
+	private $nav_data = null;
+
+	/**
 	 * Registers hooks.
 	 */
 	public function __construct() {
@@ -59,9 +67,14 @@ class CSNAV_Editor_Nav {
 			return;
 		}
 
-		$post = get_post();
-		if ( ! $post instanceof WP_Post || ! function_exists( 'learndash_get_course_id' ) || ! learndash_get_course_id( $post->ID ) ) {
-			return; // Orphaned step: keep the native widget (our panel will not be shown).
+		// Our panel exists only in the block editor. In the Classic Editor the native
+		// widget is the only course navigation, so it has to stay.
+		if ( ! method_exists( $screen, 'is_block_editor' ) || ! $screen->is_block_editor() ) {
+			return;
+		}
+
+		if ( empty( $this->get_nav_data() ) ) {
+			return; // No panel on this screen (e.g. orphaned step): keep the native widget.
 		}
 
 		foreach ( array( 'normal', 'advanced', 'side' ) as $context ) {
@@ -73,27 +86,8 @@ class CSNAV_Editor_Nav {
 	 * Loads the panel only on the block editor screen of a lesson/topic that belongs to a course.
 	 */
 	public function enqueue_assets() {
-		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
-		if ( ! $screen || ! in_array( $screen->post_type, self::STEP_POST_TYPES, true ) ) {
-			return;
-		}
-
-		$post = get_post();
-		if ( ! $post instanceof WP_Post ) {
-			return;
-		}
-		$post_id = (int) $post->ID;
-
-		if ( ! function_exists( 'learndash_get_course_id' ) ) {
-			return; // LearnDash is not active.
-		}
-		$course_id = (int) learndash_get_course_id( $post_id );
-		if ( ! $course_id ) {
-			return; // Orphaned step (not assigned to a course): no navigation context.
-		}
-
-		$data = $this->build_course_nav_data( $course_id, $post_id );
-		if ( empty( $data['steps'] ) ) {
+		$data = $this->get_nav_data();
+		if ( empty( $data ) ) {
 			return;
 		}
 
@@ -119,6 +113,54 @@ class CSNAV_Editor_Nav {
 			'window.csnavData = ' . wp_json_encode( $data ) . ';',
 			'before'
 		);
+	}
+
+	/**
+	 * Navigation data for the lesson/topic being edited, or an empty array when the
+	 * panel should not be shown on this screen. Resolved once per request.
+	 *
+	 * @return array
+	 */
+	private function get_nav_data() {
+		if ( null !== $this->nav_data ) {
+			return $this->nav_data;
+		}
+		$this->nav_data = array();
+
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( ! $screen || ! in_array( $screen->post_type, self::STEP_POST_TYPES, true ) ) {
+			return $this->nav_data;
+		}
+
+		$post = get_post();
+		if ( ! $post instanceof WP_Post || ! function_exists( 'learndash_get_course_id' ) ) {
+			return $this->nav_data; // No post, or LearnDash is not active.
+		}
+		$post_id = (int) $post->ID;
+
+		$course_id = (int) learndash_get_course_id( $post_id );
+		if ( ! $course_id ) {
+			return $this->nav_data; // Orphaned step (not assigned to a course): no navigation context.
+		}
+
+		$data = $this->build_course_nav_data( $course_id, $post_id );
+
+		// The edited step has to be part of the course outline. With shared course steps
+		// LearnDash takes the course ID from the URL (?course_id=), so without this check
+		// the outline of any course could be requested from any step.
+		$in_course = false;
+		foreach ( $data['steps'] as $step ) {
+			if ( isset( $step['id'] ) && (int) $step['id'] === $post_id ) {
+				$in_course = true;
+				break;
+			}
+		}
+		if ( ! $in_course ) {
+			return $this->nav_data;
+		}
+
+		$this->nav_data = $data;
+		return $this->nav_data;
 	}
 
 	/**
