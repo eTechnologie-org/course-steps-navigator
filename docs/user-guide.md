@@ -62,7 +62,7 @@ The panel is made for courses whose structure is ready but whose lessons are sti
 1. Open the first lesson of the course.
 2. Write the content.
 3. Click **Save and next**. The lesson is saved together with its LearnDash settings and the next step opens. If anything could not be saved, you stay on the lesson and see an error.
-4. Repeat until the progress bar is full. On the last step of the course, **Save and next** saves it and takes you to the course builder.
+4. Repeat until the progress bar is full. On the last step of the course the button reads **Save and open course builder**: it saves the step and takes you to the course builder.
 
 Good to know:
 
