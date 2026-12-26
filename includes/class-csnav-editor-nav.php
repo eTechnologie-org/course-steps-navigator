@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Editor navigator module.
  *
- * @phpstan-type Item array{type: string, title: string, id?: int, editUrl?: string, empty?: bool}
+ * @phpstan-type Item array{type: string, title: string, id?: int, editUrl?: string, empty?: bool, isHidden?: bool}
  * @phpstan-type NavData array{courseTitle: string, builderUrl: string, currentId: int, outline: list<Item>}
  * @phpstan-type Section array{order: int, title: string}
  */
@@ -265,7 +265,7 @@ final class CSNAV_Editor_Nav {
 			$outline[] = $this->step_entry( $lesson, 'lesson' );
 			foreach ( $this->get_children( $course_id, $lesson, 'sfwd-topic' ) as $topic_id ) {
 				$outline[] = $this->step_entry( $topic_id, 'topic' );
-				array_push( $outline, ...$this->quiz_entries( $course_id, $topic_id, 'quiz' ) );
+				array_push( $outline, ...$this->quiz_entries( $course_id, $topic_id, 'topic-quiz' ) );
 			}
 			array_push( $outline, ...$this->quiz_entries( $course_id, $lesson, 'quiz' ) );
 		}
@@ -290,15 +290,40 @@ final class CSNAV_Editor_Nav {
 	 * @phpstan-return Item
 	 */
 	private function step_entry( int $post_id, string $type ): array {
-		$post = get_post( $post_id );
+		$entry = $this->base_entry( $post_id, $type );
+		if ( empty( $entry['isHidden'] ) ) {
+			$post           = get_post( $post_id );
+			$entry['empty'] = ! $post || $this->is_step_empty( $post );
+		}
+		return $entry;
+	}
 
-		return array(
+	/**
+	 * Data shared by all outline items that are posts. A step that the user may neither
+	 * edit nor read (e.g. a draft of another author) keeps its place in the outline, but
+	 * its title and status are not sent to the browser.
+	 *
+	 * @param int    $post_id Post ID.
+	 * @param string $type    Item type.
+	 * @return array
+	 * @phpstan-return Item
+	 */
+	private function base_entry( int $post_id, string $type ): array {
+		$edit_url = (string) get_edit_post_link( $post_id, 'raw' ); // Empty when the user may not edit the post.
+		$entry    = array(
 			'id'      => $post_id,
-			'title'   => $this->get_title( $post_id ),
+			'title'   => '',
 			'type'    => $type,
-			'editUrl' => (string) get_edit_post_link( $post_id, 'raw' ), // Empty when the user may not edit the step.
-			'empty'   => ! $post || $this->is_step_empty( $post ),
+			'editUrl' => $edit_url,
 		);
+
+		// A deleted post has nothing to hide: it is listed by its ID.
+		if ( '' === $edit_url && get_post( $post_id ) && ! current_user_can( 'read_post', $post_id ) ) {
+			$entry['isHidden'] = true;
+		} else {
+			$entry['title'] = $this->get_title( $post_id );
+		}
+		return $entry;
 	}
 
 	/**
@@ -307,19 +332,14 @@ final class CSNAV_Editor_Nav {
 	 *
 	 * @param int    $course_id Course ID.
 	 * @param int    $parent_id Course, lesson or topic ID.
-	 * @param string $type      'quiz' (inside a lesson) or 'course-quiz'.
+	 * @param string $type      'topic-quiz', 'quiz' (inside a lesson) or 'course-quiz'.
 	 * @return array
 	 * @phpstan-return list<Item>
 	 */
 	private function quiz_entries( int $course_id, int $parent_id, string $type ): array {
 		$entries = array();
 		foreach ( $this->get_children( $course_id, $parent_id, 'sfwd-quiz' ) as $quiz_id ) {
-			$entries[] = array(
-				'id'      => $quiz_id,
-				'title'   => $this->get_title( $quiz_id ),
-				'type'    => $type,
-				'editUrl' => (string) get_edit_post_link( $quiz_id, 'raw' ),
-			);
+			$entries[] = $this->base_entry( $quiz_id, $type );
 		}
 		return $entries;
 	}

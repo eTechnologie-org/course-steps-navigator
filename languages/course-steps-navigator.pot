@@ -8,8 +8,8 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-23T13:04:29+00:00\n"
-"Project-Id-Version: Course Steps Navigator for LearnDash 1.2.0\n"
+"POT-Creation-Date: 2026-12-26T13:11:54+01:00\n"
+"Project-Id-Version: Course Steps Navigator for LearnDash 1.2.1\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/course-steps-navigator\n"
 "X-Domain: course-steps-navigator\n"
 "X-Generator: WP-CLI 3.0.1\n"
@@ -42,77 +42,89 @@ msgstr ""
 msgid "Whether the course step has no content yet."
 msgstr ""
 
-#: assets/js/editor-nav.js:178
+#: assets/js/editor-nav.js:181
+msgid "The step was not saved, because it has no title and no content. Add a title and try again."
+msgstr ""
+
+#: assets/js/editor-nav.js:202
 msgid "The step was saved, but its LearnDash settings were not. Try again before you open the next step."
 msgstr ""
 
-#: assets/js/editor-nav.js:241
+#: assets/js/editor-nav.js:266
 msgid "has content"
 msgstr ""
 
-#: assets/js/editor-nav.js:244
+#: assets/js/editor-nav.js:269
+msgid "no access"
+msgstr ""
+
+#: assets/js/editor-nav.js:272
 msgid "quiz"
 msgstr ""
 
-#: assets/js/editor-nav.js:247
+#: assets/js/editor-nav.js:275
 msgid "empty"
 msgstr ""
 
-#: assets/js/editor-nav.js:258
+#: assets/js/editor-nav.js:278
+msgid "Hidden step"
+msgstr ""
+
+#: assets/js/editor-nav.js:278
 msgid "(no title)"
 msgstr ""
 
-#: assets/js/editor-nav.js:259
+#: assets/js/editor-nav.js:289
 msgid "editing"
 msgstr ""
 
-#: assets/js/editor-nav.js:276
+#: assets/js/editor-nav.js:316
 msgid "Course steps"
 msgstr ""
 
-#: assets/js/editor-nav.js:323
+#: assets/js/editor-nav.js:347
 msgid "Save"
 msgstr ""
 
-#: assets/js/editor-nav.js:325
-#: assets/js/editor-nav.js:336
+#: assets/js/editor-nav.js:349
+#: assets/js/editor-nav.js:360
 msgid "Saving…"
 msgstr ""
 
-#: assets/js/editor-nav.js:327
+#: assets/js/editor-nav.js:351
 msgid "Save and next"
 msgstr ""
 
-#: assets/js/editor-nav.js:329
+#: assets/js/editor-nav.js:353
 msgid "Save and open course builder"
 msgstr ""
 
 #. translators: 1: number of steps with content, 2: number of all steps.
-#: assets/js/editor-nav.js:360
+#: assets/js/editor-nav.js:384
 #, js-format
 msgid "%1$d of %2$d steps have content"
 msgstr ""
 
 #. translators: %d: number of empty steps.
-#: assets/js/editor-nav.js:368
+#: assets/js/editor-nav.js:392
 #, js-format
 msgid "%d step to fill"
 msgid_plural "%d steps to fill"
 msgstr[0] ""
 msgstr[1] ""
 
-#: assets/js/editor-nav.js:369
+#: assets/js/editor-nav.js:393
 msgid "All steps filled"
 msgstr ""
 
-#: assets/js/editor-nav.js:383
+#: assets/js/editor-nav.js:407
 msgid "Next empty"
 msgstr ""
 
-#: assets/js/editor-nav.js:386
+#: assets/js/editor-nav.js:410
 msgid "Open course builder"
 msgstr ""
 
-#: assets/js/editor-nav.js:436
+#: assets/js/editor-nav.js:464
 msgid "Course navigation"
 msgstr ""
