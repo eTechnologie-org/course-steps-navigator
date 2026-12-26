@@ -118,6 +118,7 @@ The plugin is translation-ready. A Polish translation is included.
 * If WordPress cannot save the step because it has no title and no content, Save and next stays on the step and says so.
 * Steps and quizzes that you may not view, such as drafts of other authors, are listed as "Hidden step", without their title and status, and do not count in the progress.
 * Quizzes of a topic are now indented under that topic, so they are no longer mixed up with the quizzes of the lesson.
+* The panel no longer stays closed for users who open the editor for the first time, when the editor loads their preferences late and resets the sidebar.
 * The warning about unsaved LearnDash settings stays correct when two saves finish in reverse order.
 
 = 1.2.0 =

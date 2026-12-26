@@ -438,9 +438,13 @@
 
 		// Every step is a new page load: open the panel again unless the user closed it.
 		// "active" is undefined until the editor has set its default sidebar, so the panel
-		// is opened after that, exactly once. On small screens it would cover the editor.
+		// is opened after that. It turns undefined again when the preferences of a new user
+		// arrive late from the server and reset the sidebar: then the panel is opened once more.
+		// On small screens it would cover the editor.
 		useEffect( () => {
-			if ( ! isRestored.current && active !== undefined ) {
+			if ( active === undefined ) {
+				isRestored.current = false;
+			} else if ( ! isRestored.current ) {
 				isRestored.current = true;
 				if ( panelState() !== '0' && isWideScreen() ) {
 					dispatch( 'core/edit-post' ).openGeneralSidebar( SIDEBAR );
@@ -451,7 +455,7 @@
 		useEffect( () => {
 			if ( active === SIDEBAR ) {
 				panelState( '1' );
-			} else if ( ! active && previous.current && isWideScreen() ) {
+			} else if ( active === null && previous.current && isWideScreen() ) {
 				panelState( '0' ); // On a small screen the editor closes every sidebar by itself.
 			}
 			previous.current = active;

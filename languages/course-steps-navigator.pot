@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-26T12:08:13+01:00\n"
+"POT-Creation-Date: 2026-12-26T13:11:54+01:00\n"
 "Project-Id-Version: Course Steps Navigator for LearnDash 1.2.1\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/course-steps-navigator\n"
 "X-Domain: course-steps-navigator\n"
@@ -125,6 +125,6 @@ msgstr ""
 msgid "Open course builder"
 msgstr ""
 
-#: assets/js/editor-nav.js:460
+#: assets/js/editor-nav.js:464
 msgid "Course navigation"
 msgstr ""

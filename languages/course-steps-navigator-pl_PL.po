@@ -6,7 +6,7 @@ msgstr ""
 "Language-Team: Polish\n"
 "Last-Translator: eTechnologie\n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2026-12-26T11:08:14+00:00\n"
+"PO-Revision-Date: 2026-12-26T12:11:55+00:00\n"
 "POT-Creation-Date: 2026-12-22 18:00+0000\n"
 "Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
 "Project-Id-Version: Course Steps Navigator for LearnDash 1.2.1\n"
@@ -125,6 +125,6 @@ msgstr "Następne puste"
 msgid "Open course builder"
 msgstr "Otwórz kreator kursu"
 
-#: assets/js/editor-nav.js:460
+#: assets/js/editor-nav.js:464
 msgid "Course navigation"
 msgstr "Nawigacja kursu"

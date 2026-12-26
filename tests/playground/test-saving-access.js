@@ -36,7 +36,7 @@ const log = (name, ok, info) => { results.push({ name, ok, info }); console.erro
   const setting = (value) => page.evaluate((v) => {
     // Not a visual editor: TinyMCE would put its own content back.
     const input = [...document.querySelectorAll('form[class*="metabox-location-"] :is(input[type="text"], input[type="number"], input[type="url"], textarea)[name]')].find(e => !e.disabled && !e.matches('.wp-editor-area'));
-    input.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    input.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
     input.value = v;
     return input.name;
   }, value);
@@ -117,7 +117,14 @@ const log = (name, ok, info) => { results.push({ name, ok, info }); console.erro
   // 5. An author who may not view the draft of somebody else.
   await setting('2');
   await page.request.get(`${BASE}/csnav-tests/fixture-access.php?login=${ids.author}`);
+  // The first visit of this user: their preferences arrive late and reset the sidebar.
+  const isMe = u => /\/users\/me/.test(decodeURIComponent(u.toString()));
+  await page.route(isMe, async r => { await new Promise(f => setTimeout(f, 2500)); await r.continue(); });
   await edit(ids.ownTopic);
+  await page.waitForTimeout(3500);
+  const first = await page.evaluate(() => [!!document.querySelector('.csnav--sidebar'), localStorage.getItem('csnavOpen')].join());
+  log('first visit of a new user: panel stays open', first === 'true,1', first);
+  await page.unroute(isMe);
   const html = await page.content();
   log('author: no title of the hidden lesson or quiz in the page', !/ACC secret/.test(html), '');
   const data = await page.evaluate(() => window.csnavData.outline);
