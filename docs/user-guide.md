@@ -41,7 +41,7 @@ The plugin remembers what you did: once you close the panel, it stays closed unt
 - a progress bar with the number of filled steps, for example "12 of 40 steps have content", and how many are left, for example "28 steps to fill",
 - **Save and next** and **Next empty** buttons.
 
-**Course outline.** Below the buttons you see every lesson and topic in the order set in the course builder. Topics are indented under their lesson. If the course uses section headings, they appear between lessons. Quizzes are listed too, under their lesson or at the end of the course. They are links only and do not count in the progress, because a quiz is built from questions.
+**Course outline.** Below the buttons you see every lesson and topic in the order set in the course builder. Topics are indented under their lesson. If the course uses section headings, they appear between lessons. Quizzes are listed too, under their topic or lesson, or at the end of the course. They are links only and do not count in the progress, because a quiz is built from questions. A step you may not view, such as a draft of another author, is shown as "Hidden step" and does not count in the progress either.
 
 Each lesson and topic has a status:
 

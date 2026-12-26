@@ -4,7 +4,7 @@ Tags: learndash, lms, course, block editor, navigation
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.0
+Stable tag: 1.2.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -113,6 +113,13 @@ The plugin is translation-ready. A Polish translation is included.
 
 == Changelog ==
 
+= 1.2.1 =
+* Save and next waits for a save that is already running (for example an autosave) and then saves the latest changes. Until now it could open the next step without saving them.
+* If WordPress cannot save the step because it has no title and no content, Save and next stays on the step and says so.
+* Steps and quizzes that you may not view, such as drafts of other authors, are listed as "Hidden step", without their title and status, and do not count in the progress.
+* Quizzes of a topic are now indented under that topic, so they are no longer mixed up with the quizzes of the lesson.
+* The warning about unsaved LearnDash settings stays correct when two saves finish in reverse order.
+
 = 1.2.0 =
 * Save and next stays on the step and shows an error when the LearnDash settings could not be saved. Until now the next step opened and the changes were lost.
 * Leaving a step with unsaved LearnDash settings now shows the browser warning.
@@ -153,6 +160,9 @@ The plugin is translation-ready. A Polish translation is included.
 * First public release.
 
 == Upgrade Notice ==
+
+= 1.2.1 =
+Save and next no longer skips saving while an autosave is running. Titles of steps you may not view are no longer shown.
 
 = 1.2.0 =
 Save and next no longer loses LearnDash settings when saving them fails. The panel is faster to read and works with keyboard and screen readers. Requires WordPress 6.7.

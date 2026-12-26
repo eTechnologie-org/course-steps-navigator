@@ -179,7 +179,8 @@ a.csnav__row:focus-visible,
 	border-radius: 2px;
 }
 
-.csnav__row.is-quiz .csnav__tag {
+.csnav__row.is-quiz .csnav__tag,
+.csnav__row.is-private .csnav__tag {
 	color: #50575e;
 	background: #f0f0f1;
 }

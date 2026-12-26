@@ -23,7 +23,7 @@
 
 	const SIDEBAR = 'csnav/csnav-sidebar';
 	const STORAGE_KEY = 'csnavOpen';
-	const NOTICE_ID = 'csnav-settings-not-saved';
+	const NOTICE_ID = 'csnav-not-saved';
 	const META_BOX_FORMS = 'form[class*="metabox-location-"]';
 
 	const icon = el(
@@ -76,13 +76,20 @@
 		}
 	}
 
+	/**
+	 * Whether the user changed the settings since they were last saved.
+	 *
+	 * @return {boolean} True when there are unsaved settings.
+	 */
+	const hasUnsavedSettings = () => savedSettings !== null && savedSettings !== readSettings();
+
 	document.addEventListener( 'pointerdown', ( event ) => rememberSettings( event.target ), true );
 	document.addEventListener( 'focusin', ( event ) => rememberSettings( event.target ), true );
 	// A visual editor is an iframe: a click into it only takes the focus away from this window.
 	window.addEventListener( 'blur', () => setTimeout( () => rememberSettings( document.activeElement ), 0 ) );
 
 	window.addEventListener( 'beforeunload', ( event ) => {
-		if ( savedSettings !== null && savedSettings !== readSettings() ) {
+		if ( hasUnsavedSettings() ) {
 			event.preventDefault();
 			event.returnValue = '';
 		}
@@ -101,7 +108,8 @@
 		const request = next( options );
 		request.then(
 			() => {
-				if ( savedSettings !== null ) {
+				// A late response to an older request must not replace newer settings.
+				if ( id === lastRequest && savedSettings !== null ) {
 					savedSettings = sent;
 				}
 			},
@@ -128,26 +136,27 @@
 	);
 
 	/**
-	 * Resolves once no meta box request is running.
+	 * Resolves once neither the post (also an autosave) nor its meta boxes are being saved.
 	 *
 	 * @return {Promise<void>} Promise without a value.
 	 */
-	function settingsSaved() {
-		return new Promise( ( resolve ) => {
-			// The meta box request starts right after the post request: give it one tick.
-			setTimeout( () => {
-				if ( ! select( 'core/edit-post' ).isSavingMetaBoxes() ) {
-					resolve();
-					return;
-				}
+	async function savingFinished() {
+		const isSaving = () => select( 'core/editor' ).isSavingPost() || select( 'core/edit-post' ).isSavingMetaBoxes();
+		// The meta box request starts right after the post request: give it one tick.
+		const nextTick = () => new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
+
+		await nextTick();
+		while ( isSaving() ) {
+			await new Promise( ( resolve ) => {
 				const unsubscribe = subscribe( () => {
-					if ( ! select( 'core/edit-post' ).isSavingMetaBoxes() ) {
+					if ( ! isSaving() ) {
 						unsubscribe();
 						resolve();
 					}
 				} );
-			}, 0 );
-		} );
+			} );
+			await nextTick();
+		}
 	}
 
 	/**
@@ -157,24 +166,39 @@
 	 */
 	async function saveStep() {
 		const editor = select( 'core/editor' );
+		const { createErrorNotice, removeNotice } = dispatch( 'core/notices' );
+
+		// The editor refuses to save while another save (e.g. an autosave) is running.
+		await savingFinished();
+		removeNotice( NOTICE_ID );
+
+		if ( ! editor.isEditedPostSaveable() ) {
+			// WordPress does not save a post without a title, an excerpt and content.
+			if ( ! editor.isEditedPostDirty() && ! hasUnsavedSettings() ) {
+				return true;
+			}
+			createErrorNotice(
+				__( 'The step was not saved, because it has no title and no content. Add a title and try again.', 'course-steps-navigator' ),
+				{ id: NOTICE_ID }
+			);
+			return false;
+		}
 
 		// Meta box changes do not make the post dirty, so with meta boxes always save.
-		const needsSave = editor.isEditedPostDirty() || select( 'core/edit-post' ).hasMetaBoxes();
-		if ( ! needsSave || ! editor.isEditedPostSaveable() ) {
+		if ( ! editor.isEditedPostDirty() && ! select( 'core/edit-post' ).hasMetaBoxes() ) {
 			return true;
 		}
 
 		isPostSaved = false;
 		settingsFailed = false;
-		dispatch( 'core/notices' ).removeNotice( NOTICE_ID );
 		await dispatch( 'core/editor' ).savePost();
 		if ( ! isPostSaved || ! editor.didPostSaveRequestSucceed() ) {
 			return false; // The editor shows its own error notice.
 		}
 
-		await settingsSaved();
+		await savingFinished();
 		if ( settingsFailed ) {
-			dispatch( 'core/notices' ).createErrorNotice(
+			createErrorNotice(
 				__( 'The step was saved, but its LearnDash settings were not. Try again before you open the next step.', 'course-steps-navigator' ),
 				{ id: NOTICE_ID }
 			);
@@ -188,13 +212,13 @@
 	 * ---------------------------------------------------------------- */
 
 	/**
-	 * Whether an outline item is a lesson or a topic. Section headings have no page of
-	 * their own and quizzes have no content to fill, so neither counts in the progress.
+	 * Whether an outline item counts in the progress: a lesson or a topic that the user
+	 * may view. Section headings have no page of their own and quizzes have no content to fill.
 	 *
 	 * @param {Object} item Outline item.
-	 * @return {boolean} True for a lesson or a topic.
+	 * @return {boolean} True for a lesson or a topic with a known status.
 	 */
-	const isStep = ( item ) => item.type === 'lesson' || item.type === 'topic';
+	const isStep = ( item ) => ! item.isHidden && ( item.type === 'lesson' || item.type === 'topic' );
 
 	/**
 	 * Finds the step to open after the current one.
@@ -212,7 +236,7 @@
 	}
 
 	/**
-	 * Turns the flat outline into sections > lessons > topics and quizzes.
+	 * Turns the flat outline into sections > lessons > topics and quizzes > quizzes of a topic.
 	 *
 	 * @param {Object[]} outline Flat outline.
 	 * @return {Object[]} Sections; the first one may have no title.
@@ -224,12 +248,13 @@
 				sections.push( { title: item.title, items: [] } );
 				return;
 			}
-			const { items } = sections[ sections.length - 1 ];
-			if ( ( item.type === 'topic' || item.type === 'quiz' ) && items.length ) {
-				items[ items.length - 1 ].children.push( item );
-			} else {
-				items.push( { item, children: [] } );
+			// Every item directly follows its parent or the other children of that parent.
+			let { items } = sections[ sections.length - 1 ];
+			const depth = { topic: 1, quiz: 1, 'topic-quiz': 2 }[ item.type ] || 0;
+			for ( let level = 0; level < depth && items.length; level++ ) {
+				items = items[ items.length - 1 ].children;
 			}
+			items.push( { item, children: [] } );
 		} );
 		return sections.filter( ( section ) => section.title || section.items.length );
 	}
@@ -239,13 +264,18 @@
 		const isLink = ! isCurrent && !! item.editUrl;
 		let state = 'is-filled';
 		let label = __( 'has content', 'course-steps-navigator' );
-		if ( ! isStep( item ) ) {
+		if ( item.isHidden ) {
+			state = 'is-private';
+			label = __( 'no access', 'course-steps-navigator' );
+		} else if ( ! isStep( item ) ) {
 			state = 'is-quiz';
 			label = __( 'quiz', 'course-steps-navigator' );
 		} else if ( item.empty ) {
 			state = 'is-empty';
 			label = __( 'empty', 'course-steps-navigator' );
 		}
+
+		const name = item.isHidden ? __( 'Hidden step', 'course-steps-navigator' ) : item.title || __( '(no title)', 'course-steps-navigator' );
 
 		return el(
 			isLink ? 'a' : 'span',
@@ -255,9 +285,19 @@
 				'aria-current': isCurrent ? 'page' : undefined,
 			},
 			el( 'span', { className: 'csnav__dot', 'aria-hidden': true } ),
-			el( 'span', { className: 'csnav__name' }, item.title || __( '(no title)', 'course-steps-navigator' ) ),
+			el( 'span', { className: 'csnav__name' }, name ),
 			el( 'span', { className: 'csnav__tag' }, isCurrent ? __( 'editing', 'course-steps-navigator' ) : label ),
 			isCurrent && el( VisuallyHidden, null, label )
+		);
+	}
+
+	function List( { items, isNested } ) {
+		return el(
+			'ol',
+			{ className: 'csnav__list' + ( isNested ? ' csnav__list--nested' : '' ), role: 'list' },
+			items.map( ( { item, children } ) =>
+				el( 'li', { key: item.id }, el( Row, { item } ), children.length > 0 && el( List, { items: children, isNested: true } ) )
+			)
 		);
 	}
 
@@ -279,23 +319,7 @@
 					Fragment,
 					{ key: i },
 					section.title && el( 'h3', { className: 'csnav__section' }, section.title ),
-					el(
-						'ol',
-						{ className: 'csnav__list', role: 'list' },
-						section.items.map( ( { item, children } ) =>
-							el(
-								'li',
-								{ key: item.id },
-								el( Row, { item } ),
-								children.length > 0 &&
-									el(
-										'ol',
-										{ className: 'csnav__list csnav__list--nested', role: 'list' },
-										children.map( ( child ) => el( 'li', { key: child.id }, el( Row, { item: child } ) ) )
-									)
-							)
-						)
-					)
+					el( List, { items: section.items } )
 				)
 			)
 		);
