@@ -4,7 +4,7 @@ Tags: learndash, lms, course, block editor, navigation
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.1
+Stable tag: 1.2.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -40,7 +40,7 @@ The plugin does not store anything in the database, does not send data anywhere 
 
 == Installation ==
 
-1. Make sure LearnDash is installed and active.
+1. Make sure LearnDash LMS (a commercial plugin, sold separately) is installed and active.
 2. Install Course Steps Navigator from Plugins > Add New, or upload the plugin folder to `/wp-content/plugins/`.
 3. Activate the plugin.
 4. Open any lesson or topic that belongs to a course. The Course navigation panel opens on the right.
@@ -51,7 +51,7 @@ There are no settings.
 
 = Does it require LearnDash? =
 
-Yes. Course Steps Navigator is an add-on for LearnDash LMS and does nothing without it. It is not affiliated with or endorsed by LearnDash.
+Yes. Course Steps Navigator is an add-on for LearnDash LMS, a commercial plugin sold separately, and does nothing without it: if LearnDash is not active, it only shows a notice. It is not affiliated with or endorsed by LearnDash.
 
 = The panel does not appear. Why? =
 
@@ -103,7 +103,7 @@ Yes. Add this to your theme's functions.php or a small custom plugin:
 
 = Is it translated? =
 
-The plugin is translation-ready. A Polish translation is included.
+The plugin is translation-ready. Translations are delivered by WordPress.org, and anyone can contribute one at translate.wordpress.org.
 
 == Screenshots ==
 
@@ -112,6 +112,10 @@ The plugin is translation-ready. A Polish translation is included.
 3. The panel icon in the editor toolbar.
 
 == Changelog ==
+
+= 1.2.2 =
+* Translations are now delivered by WordPress.org instead of being bundled with the plugin. Until the Polish translation is available there, the panel is in English.
+* The requirements state clearly that LearnDash LMS is a commercial plugin sold separately.
 
 = 1.2.1 =
 * Save and next waits for a save that is already running (for example an autosave) and then saves the latest changes. Until now it could open the next step without saving them.
@@ -161,6 +165,9 @@ The plugin is translation-ready. A Polish translation is included.
 * First public release.
 
 == Upgrade Notice ==
+
+= 1.2.2 =
+Translations now come from WordPress.org. No other changes in how the plugin works.
 
 = 1.2.1 =
 Save and next no longer skips saving while an autosave is running. Titles of steps you may not view are no longer shown.

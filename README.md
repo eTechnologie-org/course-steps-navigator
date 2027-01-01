@@ -36,7 +36,7 @@ add_filter( 'csnav_is_step_empty', function ( $empty, $post_id, $content ) {
 
 No build step: the editor script uses `wp.element.createElement` directly.
 
-Translations live in `languages/`. After changing strings, regenerate the template with WP-CLI:
+The translation template is in `languages/`. Translations are delivered by WordPress.org, so none are bundled; the Polish `.po` in `translations/` is kept for import on translate.wordpress.org and is not in the release package. After changing strings, regenerate the template with WP-CLI:
 
 ```
 wp i18n make-pot . languages/course-steps-navigator.pot
