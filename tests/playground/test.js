@@ -45,6 +45,9 @@ const log = (name, ok, info) => { results.push({ name, ok, info }); };
     };
   });
 
+  // WordPress 6.7 opens its welcome guide late, and the guide hides the whole screen from
+  // role locators: close it whenever it gets in the way.
+  await page.addLocatorHandler(page.locator('.components-guide'), async () => { await page.locator('.components-modal__frame.components-guide button[aria-label="Close"]').click(); });
   // Login (Playground --login auto-logs in on the first request).
   await page.goto(`${BASE}/wp-admin/`, { waitUntil: 'domcontentloaded', timeout: 90000 });
   log('logged in', /wp-admin/.test(page.url()) && !/wp-login/.test(page.url()), page.url());

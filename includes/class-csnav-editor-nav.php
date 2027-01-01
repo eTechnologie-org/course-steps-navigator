@@ -135,7 +135,7 @@ final class CSNAV_Editor_Nav {
 			true
 		);
 
-		wp_set_script_translations( 'csnav-editor-nav', 'course-steps-navigator', dirname( CSNAV_FILE ) . '/languages' );
+		wp_set_script_translations( 'csnav-editor-nav', 'course-steps-navigator' );
 
 		// wp_add_inline_script (not wp_localize_script) keeps int/bool types in the data,
 		// so ID comparisons and the "empty" flag work without casting on the JS side.

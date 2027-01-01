@@ -133,7 +133,7 @@ The plugin does not create database tables, does not save settings and does not 
 
 ## Languages
 
-The interface is in English. A Polish translation is included. WordPress uses it automatically when the site or user language is Polish.
+The interface is in English. Translations are delivered by WordPress.org: when one is available for the site or user language, WordPress installs and uses it automatically.
 
 ## Support
 
